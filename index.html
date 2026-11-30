@@ -2111,6 +2111,15 @@ body.layout-portrait .um-tab{font-size:13px;padding:6px 11px}
 body.layout-portrait #um-body{padding:8px 8px}
 body.layout-portrait .um-row{flex-wrap:wrap}
 body.layout-portrait .um-act{width:100%}
+/* [KQ-GON] (30/11) BẢNG KẾT QUẢ HỌC SINH LÀM BÀI: các cột sát lại vừa nội dung, bảng nằm giữa, nút "Xem chi tiết" + "Xóa" luôn hiện đủ.
+   Chỉ đổi cách trình bày (CSS); dữ liệu, điểm, nút thao tác giữ nguyên. Ô dữ liệu vẫn 1 dòng (CODE62); riêng TIÊU ĐỀ cột dài được xuống 2 dòng. */
+#results-list-container > div.overflow-x-auto{width:fit-content;max-width:100%;margin-left:auto;margin-right:auto}
+#results-list-container > div.overflow-x-auto > table{width:auto}
+#results-list-container table th{white-space:normal !important;padding:12px 14px;line-height:1.25;vertical-align:middle}
+#results-list-container table td{padding:12px 14px}
+#results-list-container table th:nth-child(4),#results-list-container table th:nth-child(6),#results-list-container table th:nth-child(7){min-width:120px}
+#results-list-container table td:last-child button{margin-right:0}
+#results-list-container table td:last-child button + button{margin-left:6px}
 </style>
 </head>
 <body>
