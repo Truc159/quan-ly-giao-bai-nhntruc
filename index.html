@@ -2355,7 +2355,6 @@ body.layout-portrait .um-act{width:100%}
                         <select id="login-role-select" onchange="handleLoginRoleChange()" class="w-full border-2 border-indigo-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 rounded-xl px-4 py-2.5 text-base font-black text-indigo-900 bg-indigo-50/50 outline-none cursor-pointer transition-all">
                             <option value="GV">👨‍🏫 Tôi là GV</option>
                             <option value="HS">🎓 Tôi là HS</option>
-                            <option value="GK">👤 Tôi là KHÁCH (giáo viên dùng thử)</option>
                         </select>
                     </div>
 
@@ -2380,10 +2379,7 @@ body.layout-portrait .um-act{width:100%}
                         <button type="button" id="hs-btn-login" onclick="hsAuthShow('login')" class="w-full py-3.5 rounded-2xl font-black text-white bg-gradient-to-r from-indigo-600 via-blue-600 to-sky-500 hover:from-indigo-700 hover:to-blue-700 shadow-lg transition-all active:scale-95 text-base uppercase tracking-wider">🔑 ĐĂNG NHẬP</button>
                         <button type="button" id="hs-btn-register" onclick="hsAuthShow('register')" class="w-full py-3.5 rounded-2xl font-black text-white bg-gradient-to-r from-emerald-600 to-green-500 hover:from-emerald-700 hover:to-green-600 shadow-lg transition-all active:scale-95 text-base uppercase tracking-wider">📝 ĐĂNG KÍ</button>
                         <p class="text-center text-[11px] font-bold text-slate-500 leading-snug">Lần đầu vào học: bấm <b>ĐĂNG KÍ</b> để tạo tài khoản. Những lần sau chỉ cần <b>ĐĂNG NHẬP</b>.</p>
-                        <!-- [CODE194] Vào với tư cách KHÁCH -->
-                        <div class="flex items-center gap-2 text-[11px] font-black text-slate-400 uppercase"><span class="flex-1 h-px bg-slate-200"></span>hoặc<span class="flex-1 h-px bg-slate-200"></span></div>
-                        <button type="button" id="hs-btn-guest" onclick="window.GuestMode && GuestMode.enter()" class="w-full py-3 rounded-2xl font-black text-amber-900 bg-gradient-to-r from-amber-100 to-orange-100 hover:from-amber-200 hover:to-orange-200 border-2 border-amber-300 shadow-md transition-all active:scale-95 text-base uppercase tracking-wider">👤 VÀO VỚI TƯ CÁCH KHÁCH</button>
-                        <p class="text-center text-[11px] font-bold text-slate-500 leading-snug">Khách không cần tài khoản: làm bài ở <b>THƯ VIỆN</b> và <b>TỰ LUYỆN</b>, không vào được <b>LỚP HỌC</b>. Muốn <b>MỞ KHÓA</b> phải đăng nhập / đăng kí.</p>
+                        <!-- [KHONG-KHACH] (02/12) đã bỏ nút VÀO VỚI TƯ CÁCH KHÁCH -->
                     </div>
 
                     <div id="login-user-group" class="hidden">
@@ -2432,13 +2428,7 @@ body.layout-portrait .um-act{width:100%}
                         <button type="button" onclick="resetTeacherPassword()" class="text-[11px] font-black text-slate-500 hover:text-red-600 underline">Quên mật khẩu? Đặt lại (chỉ trên máy tính)</button>
                     </div>
 
-                    <div id="login-tguest-panel" class="hidden bg-amber-50 border-2 border-amber-300 rounded-xl px-3.5 py-3 text-[12px] font-bold text-amber-900 leading-relaxed">
-                        <div class="text-sm font-black text-amber-800 mb-1">👤 Đăng nhập với tư cách KHÁCH</div>
-                        <div>✅ Có <b>đầy đủ chức năng của giáo viên</b>: trộn đề, thư viện, ngân hàng đề, soạn đề, giao bài, lớp học...</div>
-                        <div>✅ Phần mềm <b>trống hoàn toàn</b> để bạn trải nghiệm.</div>
-                        <div>✅ Dữ liệu bạn tạo chỉ <u>lưu tạm</u>: <b>tắt / tải lại trình duyệt là xóa hết</b>, không đồng bộ Firebase.</div>
-                        <div>🚫 Không có <b>QUẢN LÍ THÀNH VIÊN</b>.</div>
-                    </div>
+                    <!-- [KHONG-KHACH] đã bỏ khung giới thiệu KHÁCH giáo viên -->
 
                     <div id="login-error-msg" class="hidden bg-red-50 border-2 border-red-300 text-red-600 rounded-xl px-3.5 py-2 text-xs font-black text-center shadow-sm">
                     </div>
@@ -2452,9 +2442,7 @@ body.layout-portrait .um-act{width:100%}
                             VÀO TRANG CHỦ ➜
                         </button>
                     </div>
-                    <div id="login-tguest-link" class="hidden text-center">
-                        <button type="button" onclick="window.TGuest && TGuest.pick()" class="text-xs font-black text-amber-700 hover:text-amber-900 underline">👤 Hoặc đăng nhập với tư cách KHÁCH (không cần mật khẩu)</button>
-                    </div>
+                    <!-- [KHONG-KHACH] đã bỏ dòng "đăng nhập với tư cách KHÁCH" -->
                 </div>
             </div>
         </div>
@@ -6348,10 +6336,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
     }
     function set(v) { mem = !!v; applyUI(); }
     /* Bấm "VÀO VỚI TƯ CÁCH KHÁCH" */
-    function enter() {
-        if (typeof finishLoginModal !== 'function') return;
-        finishLoginModal('HS', 'Khách', '', '', true);
-    }
+    function enter() { return; }   /* [KHONG-KHACH] (02/12) đã tắt chế độ học sinh KHÁCH */
     /* Mở lại trang: khôi phục phiên khách */
     function restore() {
         mem = true;
@@ -8332,9 +8317,11 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
         function startStudentQuiz() {
             if (questionsData.length === 0) return;
             if (!isStudentMode || isPracticeMode) { _doStartStudentQuiz(); return; }   // Giáo viên làm thử / ÔN LUYỆN: không giám sát
-            /* [GATE] (web cũ của cô): BÀI THI chỉ dành cho học sinh đã đăng nhập (Họ tên + Lớp) VÀ đã được giáo viên duyệt vào lớp */
+            /* [GATE] (web cũ của cô): BÀI THI chỉ dành cho học sinh đã đăng nhập (Họ tên + Lớp) VÀ đã được giáo viên duyệt vào lớp.
+               [KHONG-KHACH] (02/12): không còn lựa chọn LUYỆN TẬP đề thi cho học sinh chưa duyệt (tránh xem đề trước). */
             const _gw = gateExamReason();
-            if (_gw) { gateNotice(_gw); return; }
+            if (_gw === 'guest' || _gw === 'login') { showModal('Chưa đăng nhập', 'Em cần đăng nhập (Họ và tên + Lớp) trước khi làm bài thi.', 'error'); return; }
+            if (_gw === 'approve') { showModal('Chưa được phê duyệt', 'Em cần tham gia lớp học và được giáo viên phê duyệt trước khi làm bài thi.\n\nHãy vào mục LỚP HỌC → Tìm lớp → Xin vào lớp, rồi chờ giáo viên duyệt.', 'error'); return; }
             showAcRules();
         }
         /* [GATE] '' = được làm BÀI THI; 'guest' = khách; 'login' = chưa đăng nhập đủ Họ tên + Lớp; 'approve' = chưa được duyệt vào lớp */
@@ -8344,40 +8331,6 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
             if (!id.name || !id.cls) return 'login';
             if (window.ClassNet && typeof ClassNet.isApprovedAny === 'function' && !ClassNet.isApprovedAny(currentTopicId)) return 'approve';
             return '';
-        }
-        /* [GATE] Chưa đủ điều kiện làm BÀI THI -> được LUYỆN TẬP đề này (không giám sát, không ghi điểm, không gửi giáo viên - giống ÔN LUYỆN) */
-        function gateNotice(why) {
-            const old = document.getElementById('gate-notice'); if (old) old.remove();
-            const MSG = {
-                guest: 'Em đang vào với tư cách KHÁCH nên chỉ LUYỆN TẬP được đề này. Muốn làm BÀI THI (tính điểm, gửi thầy/cô), em cần ĐĂNG NHẬP và được giáo viên duyệt vào lớp.',
-                login: 'Em cần đăng nhập (Họ và tên + Lớp) trước khi làm bài thi.',
-                approve: 'Em cần tham gia lớp học và được giáo viên phê duyệt trước khi làm bài thi.\n\nHãy vào mục LỚP HỌC → Tìm lớp → Xin vào lớp, rồi chờ giáo viên duyệt.'
-            };
-            const d = document.createElement('div'); d.id = 'gate-notice';
-            d.style.cssText = 'position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;background:rgba(15,23,42,.6);padding:16px';
-            const box = document.createElement('div');
-            box.style.cssText = 'background:#fff;border-radius:18px;max-width:440px;width:100%;padding:20px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.35)';
-            const h = document.createElement('div'); h.style.cssText = 'font-weight:900;font-size:18px;color:#b45309;margin-bottom:10px';
-            h.textContent = why === 'approve' ? '🔒 CHƯA ĐƯỢC PHÊ DUYỆT' : (why === 'guest' ? '👤 CHẾ ĐỘ KHÁCH' : '🔒 CHƯA ĐĂNG NHẬP');
-            const m = document.createElement('div');
-            m.style.cssText = 'border:3px solid #f59e0b;border-radius:14px;background:#fffbeb;padding:14px;font-size:15px;color:#78350f;font-weight:800;line-height:1.55;margin-bottom:10px;white-space:pre-line;text-align:justify';
-            m.textContent = MSG[why] || MSG.approve;
-            const n = document.createElement('div'); n.style.cssText = 'font-size:13.5px;color:#334155;font-weight:700;line-height:1.5;margin-bottom:14px';
-            n.textContent = 'Em vẫn có thể LUYỆN TẬP đề này: không giám sát màn hình, không tính điểm, kết quả không gửi giáo viên.';
-            const row = document.createElement('div'); row.style.cssText = 'display:flex;flex-direction:column;gap:10px';
-            const mk = (txt, bg, color, fn) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.style.cssText = 'width:100%;padding:12px 16px;border-radius:12px;border:0;font-weight:900;font-size:15px;touch-action:manipulation;cursor:pointer;color:' + color + ';background:' + bg; b.onclick = fn; return b; };
-            row.appendChild(mk('📝 LUYỆN TẬP ĐỀ NÀY', 'linear-gradient(90deg,#059669,#22c55e)', '#fff', () => {
-                d.remove();
-                isPracticeMode = true;   // dùng đúng chế độ ÔN LUYỆN có sẵn [CODE147]: không giám sát, không ghi điểm, không gửi giáo viên
-                _doStartStudentQuiz();
-                const stEl = document.getElementById('status-message');
-                if (stEl) stEl.textContent = '📝 LUYỆN TẬP: không giám sát màn hình • không tính điểm, không gửi giáo viên. Chúc em làm bài tốt!';
-            }));
-            if (why === 'guest' && window.GuestMode && GuestMode.goAuth) row.appendChild(mk('🔑 ĐĂNG NHẬP / ĐĂNG KÍ', 'linear-gradient(90deg,#4f46e5,#0ea5e9)', '#fff', () => { d.remove(); GuestMode.goAuth('login'); }));
-            row.appendChild(mk('Đóng', '#e2e8f0', '#475569', () => d.remove()));
-            box.append(h, m, n, row); d.appendChild(box);
-            d.addEventListener('click', e => { if (e.target === d) d.remove(); });
-            document.body.appendChild(d);
         }
         function showAcRules() {
             let m = document.getElementById('ac-rules-modal');
@@ -10843,9 +10796,9 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
                 const rawActive = localStorage.getItem('matrix_active_session_v1');
                 if (!rawActive) return false;
                 const session = JSON.parse(rawActive);
-                if (session && session.role === 'HS' && session.guest === true && window.GuestMode) {   // [CODE194] khôi phục phiên KHÁCH
-                    GuestMode.restore();
-                    return true;
+                if (session && session.role === 'HS' && session.guest === true) {   // [KHONG-KHACH] (02/12) phiên KHÁCH cũ: xóa, quay về cổng đăng nhập
+                    try { localStorage.removeItem('matrix_active_session_v1'); } catch (e) {}
+                    return false;
                 }
                 if (session && session.role === 'HS' && session.fullName && session.className && session.username) {
                     if (roleSelect) roleSelect.value = 'HS';
@@ -28155,6 +28108,7 @@ try { if (!isStu() && !localStorage.getItem(LSK0 + '_c137')) { st.lessons = {}; 
         setTimeout(function () { toast('👤 KHÁCH: phần mềm trống để trải nghiệm. Dữ liệu chỉ lưu tạm, tắt trình duyệt là xóa hết.'); }, 700);
     }
     function enter() {
+        return;   /* [KHONG-KHACH] (02/12) đã tắt chế độ giáo viên KHÁCH */
         if (started) return;
         if (sandbox()) { start(); return; }
         /* chưa ở trong "hộp cát": đặt cờ rồi tải lại trang để dữ liệu thật của giáo viên không được nạp */
