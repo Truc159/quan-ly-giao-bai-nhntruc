@@ -2120,6 +2120,12 @@ body.layout-portrait .um-act{width:100%}
 #results-list-container table th:nth-child(4),#results-list-container table th:nth-child(6),#results-list-container table th:nth-child(7){min-width:120px}
 #results-list-container table td:last-child button{margin-right:0}
 #results-list-container table td:last-child button + button{margin-left:6px}
+/* [XIN-LUYEN] (02/12) nút XIN LUYỆN + thông báo trong TỰ LUYỆN */
+.bk-b.bk-req{background:linear-gradient(90deg,#2563eb,#4f46e5);color:#fff}
+body.is-student #bank-modal .bk-ls .bk-req,body.is-student #bank-modal .bk-ls .bk-lkchip.wait{flex:0 0 auto !important;width:auto !important;margin-left:auto;white-space:nowrap;font-size:13px}
+body.is-student #bank-modal .bk-ls .bk-req{padding:7px 11px}
+.bk-prnote{margin:8px 0 10px;padding:10px 12px;border-radius:12px;background:#fef2f2;border:2px solid #fca5a5;color:#991b1b;font-weight:800;font-size:14px;line-height:1.5}
+.bk-prnote.ok{background:#eff6ff;border-color:#bfdbfe;color:#1e3a8a;font-weight:700}
 </style>
 </head>
 <body>
@@ -4162,11 +4168,11 @@ body.layout-portrait .um-act{width:100%}
         catch (err) { return Promise.reject(err); }
         var opt = { method: method, cache: 'no-store' };
         if (body !== undefined) { opt.body = JSON.stringify(body); opt.headers = { 'Content-Type': 'application/json' }; }
-        return fetch(url, opt).then(function (r) {
+        return (window.__secWrap ? window.__secWrap(method, b, url) : Promise.resolve(url)).then(function (u2) { return fetch(u2, opt); }).then(function (r) {   /* [BAO-MAT] gắn vé giáo viên khi ghi */
             if (r.ok) return r.status === 204 ? null : r.json();   /* [CODE157] print=silent -> 204 không có nội dung */
             return r.text().then(function (t) {
                 var msg = 'Lỗi máy chủ ' + r.status;
-                if (r.status === 401 || r.status === 403) msg = 'Máy chủ từ chối truy cập (kiểm tra lại Rules của Firebase).';
+                if (r.status === 401 || r.status === 403) { msg = 'Máy chủ từ chối truy cập (kiểm tra lại Rules của Firebase).'; try { if (window.SecAuth) SecAuth.denied(b); } catch (e) { } }   /* [BAO-MAT] */
                 else if (r.status === 404) msg = 'Không tìm thấy Database (kiểm tra lại URL).';
                 throw new Error(msg + (t ? ' ' + t.slice(0, 80) : ''));
             });
@@ -4402,6 +4408,7 @@ body.layout-portrait .um-act{width:100%}
             if (kind === 'results' && m && m.h && !(((obj && obj.updatedAt) || 0) > (m.u || 0))) return;
             var up = {}, size = d.length, ukey = '';
             up[dataPath(kind, key)] = { k: key, h: h, ts: SV, d: d };
+            if (kind === 'results' && !isStu()) up[dataPath(kind, key)].t = 1;   /* [BAO-MAT] bản do máy giáo viên ghi (chấm, sửa) -> học sinh không ghi đè được */
             var ou = (obj && obj.updatedAt) || 0;   /* [CODE182] chốt mốc updatedAt TẠI THỜI ĐIỂM gửi (không đọc lại sau khi gửi xong) */
             var isMirror = kind === 'results' && obj && obj.mirrorOf && obj.mirrorOf !== key.slice(0, key.indexOf('|'));
             if (kind === 'results' && obj && obj.studentUser && !isMirror) {
@@ -5481,6 +5488,7 @@ body.layout-portrait .um-act{width:100%}
                 '<button type="button" onclick="CloudSync.copyFull()" style="' + btn('#d97706') + ';margin-top:8px">📋 Sao chép Mã kết nối</button></div>';
         }
         h += '<details style="margin-top:14px"><summary style="cursor:pointer;font-weight:900;color:#334155">🔐 Rules cần dán trong Firebase (bấm để xem)</summary><textarea id="cloud-rules" readonly rows="9" style="' + inp + ';font-family:monospace;font-size:12.5px">' + esc(RULES) + '</textarea><button type="button" onclick="CloudSync.copyRules()" style="' + btn('#475569') + ';margin-top:6px">📋 Sao chép Rules</button></details>';
+        h += '<div style="margin-top:14px;padding:10px 12px;border-radius:12px;background:#ecfdf5;border:2px solid #6ee7b7"><b>🔐 Bảo mật máy chủ</b> — chỉ tài khoản giáo viên mới được sửa đề, lớp, điểm, duyệt. <button type="button" onclick="window.SecAuth && SecAuth.open()" style="margin-left:6px;border:0;border-radius:999px;padding:7px 14px;font-weight:900;cursor:pointer;color:#fff;background:#059669">' + ((window.SecAuth && SecAuth.signedIn()) ? '✅ Đã đăng nhập bảo mật' : '🔐 ĐĂNG NHẬP BẢO MẬT') + '</button></div>';   /* [BAO-MAT] */
         body.innerHTML = h;
     }
 
@@ -5802,7 +5810,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
         var o = document.createElement('div'); o.id = 'mm-overlay'; o.hidden = true;
         o.innerHTML = '<div id="mm-card" role="dialog" aria-modal="true">' +
             '<div id="mm-head"><h2>👥 Quản lí thành viên</h2><button type="button" id="mm-refresh">⟳ Làm mới</button><button type="button" id="mm-close">✕ Đóng</button></div>' +
-            '<div id="mm-tools"><button type="button" class="mm-tab" data-t="pending">Chờ duyệt</button><button type="button" class="mm-tab" data-t="approved">Đã duyệt</button><button type="button" class="mm-tab" data-t="all">Tất cả</button>' +
+            '<div id="mm-tools"><button type="button" class="mm-tab" data-t="pending">Chờ duyệt</button><button type="button" class="mm-tab" data-t="approved">Đã duyệt</button><button type="button" class="mm-tab" data-t="all">Tất cả</button><button type="button" class="mm-tab" data-t="unlock">📝 Xin tự luyện</button>' +
             '<input id="mm-search" type="search" placeholder="Tìm tên, lớp, tên đăng nhập..." autocomplete="off"></div>' +
             '<div id="mm-list"></div>' +
             '<div id="mm-foot"><div id="mm-status"></div><button type="button" id="mm-all" hidden>✅ DUYỆT TẤT CẢ</button></div></div>';
@@ -5831,38 +5839,37 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
         Array.prototype.forEach.call(document.querySelectorAll('.mm-tab'), function (b) {
             var t = b.getAttribute('data-t');
             b.classList.toggle('on', t === S.tab);
-            b.textContent = (t === 'pending' ? 'Chờ duyệt (' + pend + ')' : t === 'approved' ? 'Đã duyệt (' + appr + ')' : t === 'unlock' ? '🔓 Mở khóa môn học (' + pendSub + ')' : 'Tất cả (' + S.users.length + ')');
+            b.textContent = (t === 'pending' ? 'Chờ duyệt (' + pend + ')' : t === 'approved' ? 'Đã duyệt (' + appr + ')' : t === 'unlock' ? '📝 Xin tự luyện (' + pendSub + ')' : 'Tất cả (' + S.users.length + ')');
         });
-        setBadge(pend);   /* [TU-LUYEN-MO] chỉ đếm tài khoản chờ duyệt (đã bỏ thẻ Mở khóa môn học) */
+        setBadge(pend + pendSub);
         var q = norm(S.q.trim());
-        if (S.tab === 'unlock') {   /* [CODE173] danh sách yêu cầu mở khóa theo từng môn + lớp */
-            var hu = reqs.filter(function (r) { return !q || norm(r.u.name + ' ' + r.u.cls + ' ' + r.u.u + ' ' + r.s.sj + ' ' + r.s.g).indexOf(q) >= 0; })
-                .sort(function (a, b) { return String(a.s.sj).localeCompare(String(b.s.sj)) || String(a.s.g).localeCompare(String(b.s.g), undefined, { numeric: true }) || ((b.s.rq || 0) - (a.s.rq || 0)); })
+        if (S.tab === 'unlock') {   /* [XIN-LUYEN] yêu cầu XIN TỰ LUYỆN của học sinh (từng bài / chương / toàn bộ môn) */
+            var hu = reqs.filter(function (r) { return !q || norm(r.u.name + ' ' + r.u.cls + ' ' + r.u.u + ' ' + r.s.sj + ' ' + r.s.g + ' ' + prNm(r.s)).indexOf(q) >= 0; })
+                .sort(function (a, b) { return (a.s.rq || 0) - (b.s.rq || 0); })
                 .map(function (r) {
                     var x = r.u, s = r.s, ini = esc((x.name || x.u || '?').trim().split(/\s+/).pop().charAt(0).toUpperCase()), kk = esc(x.key), sk = esc(s.k);
-                    return '<div class="mm-row unl"><div class="mm-av">' + ini + '</div><div class="mm-info"><div class="mm-name">' + esc(x.name || '(chưa có tên)') + '<span class="mm-chip w">🔓 Xin mở khóa toàn bộ</span></div>' +
-                        '<div class="mm-sub"><b>' + esc(s.sj) + ' ' + esc(s.g) + '</b> • Lớp ' + esc(x.cls || '—') + ' • @' + esc(x.u) + (s.rq ? ' • gửi ' + fmt(s.rq) : '') + (s.exp && s.st === 'active' ? ' • (gói cũ hết hạn ' + fmt(s.exp) + ')' : '') + '</div></div>' +
-                        '<div class="mm-act"><button type="button" class="mm-ok2" data-a="sub1" data-k="' + kk + '" data-s="' + sk + '">✅ DUYỆT 1 NĂM</button><button type="button" class="mm-ok2 y2" data-a="sub2" data-k="' + kk + '" data-s="' + sk + '">✅ DUYỆT 2 NĂM</button><button type="button" class="mm-no" data-a="subno" data-k="' + kk + '" data-s="' + sk + '">✖ TỪ CHỐI</button></div></div>';
+                    return '<div class="mm-row unl"><div class="mm-av">' + ini + '</div><div class="mm-info"><div class="mm-name">' + esc(x.name || '(chưa có tên)') + '<span class="mm-chip w">📝 Xin tự luyện</span></div>' +
+                        '<div class="mm-sub"><b>' + esc(prNm(s)) + '</b> • ' + esc(s.sj) + ' ' + esc(s.g) + ' • Lớp ' + esc(x.cls || '—') + ' • @' + esc(x.u) + (s.rq ? ' • gửi ' + fmt(s.rq) : '') + '</div></div>' +
+                        '<div class="mm-act"><button type="button" class="mm-ok2" data-a="sub1" data-k="' + kk + '" data-s="' + sk + '">✅ DUYỆT</button><button type="button" class="mm-no" data-a="subno" data-k="' + kk + '" data-s="' + sk + '">✖ TỪ CHỐI</button></div></div>';
                 }).join('');
-            /* [CODE176] danh sách học sinh ĐÃ PHÊ DUYỆT, nhóm theo môn + khối, mỗi học sinh có nút Hủy */
             var act = [];
-            S.users.forEach(function (x) { subList(x).forEach(function (s) { if (s.st === 'active' && (!q || norm(x.name + ' ' + x.cls + ' ' + x.u + ' ' + s.sj + ' ' + s.g).indexOf(q) >= 0)) act.push({ u: x, s: s }); }); });
+            S.users.forEach(function (x) { subList(x).forEach(function (s) { if (s.st === 'active' && (!q || norm(x.name + ' ' + x.cls + ' ' + x.u + ' ' + s.sj + ' ' + s.g + ' ' + prNm(s)).indexOf(q) >= 0)) act.push({ u: x, s: s }); }); });
             var grp = {}, order = [];
             act.forEach(function (r) { var gk = r.s.sj + ' ' + r.s.g; if (!grp[gk]) { grp[gk] = []; order.push(gk); } grp[gk].push(r); });
             order.sort(function (a, b) { return a.localeCompare(b, undefined, { numeric: true }); });
             var ha = order.map(function (gk) {
-                var l = grp[gk].sort(function (a, b) { return String(a.u.cls).localeCompare(String(b.u.cls), undefined, { numeric: true }) || String(a.u.name).localeCompare(String(b.u.name)); });
-                return '<div class="mm-grp">🔓 ' + esc(gk) + ' <span>(' + l.length + ' học sinh)</span></div>' + l.map(function (r, i) {
-                    var x = r.u, s = r.s, live = s.exp > Date.now(), days = Math.max(0, Math.ceil((s.exp - Date.now()) / 86400000));
-                    return '<div class="mm-row"><div class="mm-av">' + (i + 1) + '</div><div class="mm-info"><div class="mm-name">' + esc(x.name || '(chưa có tên)') +
-                        '<span class="mm-chip ' + (live ? 's' : 'x') + '">' + (live ? '✔ ' + s.yrs + ' năm • còn ' + days + ' ngày' : '⌛ Đã hết hạn') + '</span></div>' +
-                        '<div class="mm-sub">Lớp ' + esc(x.cls || '—') + ' • @' + esc(x.u) + (s.at ? ' • duyệt ' + fmt(s.at).split(' ')[0] : '') + ' • hết hạn ' + fmt(s.exp).split(' ')[0] + '</div></div>' +
+                var l = grp[gk].sort(function (a, b) { return String(a.u.cls).localeCompare(String(b.u.cls), undefined, { numeric: true }) || String(a.u.name).localeCompare(String(b.u.name)) || String(prNm(a.s)).localeCompare(String(prNm(b.s)), undefined, { numeric: true }); });
+                return '<div class="mm-grp">📝 ' + esc(gk) + ' <span>(' + l.length + ' mục đã duyệt)</span></div>' + l.map(function (r, i) {
+                    var x = r.u, s = r.s;
+                    return '<div class="mm-row"><div class="mm-av">' + (i + 1) + '</div><div class="mm-info"><div class="mm-name">' + esc(x.name || '(chưa có tên)') + '<span class="mm-chip s">✔ Đã duyệt</span></div>' +
+                        '<div class="mm-sub"><b>' + esc(prNm(s)) + '</b> • Lớp ' + esc(x.cls || '—') + ' • @' + esc(x.u) + (s.at ? ' • duyệt ' + fmt(s.at).split(' ')[0] : '') + '</div></div>' +
                         '<div class="mm-act"><button type="button" class="mm-no" data-a="subdel" data-k="' + esc(x.key) + '" data-s="' + esc(s.k) + '">🗑 Hủy</button></div></div>';
                 }).join('');
             }).join('');
-            $('mm-list').innerHTML = (hu ? '<div class="mm-grp w">⏳ CHỜ PHÊ DUYỆT <span>(' + reqs.length + ')</span></div>' + hu : '') +
-                (ha ? '<div class="mm-grp ok">✅ HỌC SINH ĐÃ PHÊ DUYỆT THEO MÔN <span>(' + act.length + ')</span></div>' + ha : '') ||
-                '<div class="mm-empty">' + (S.loaded ? 'Chưa có yêu cầu hay học sinh nào được mở khóa 🎉' : 'Đang tải...') + '</div>';
+            $('mm-list').innerHTML = (hu ? '<div class="mm-grp w" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="flex:1">⏳ CHỜ DUYỆT <span>(' + reqs.length + ')</span></span><button type="button" id="mm-suball" style="border:0;border-radius:999px;background:#059669;color:#fff;font-weight:900;font-size:13px;padding:7px 14px;cursor:pointer">✅ DUYỆT TẤT CẢ (' + reqs.length + ')</button></div>' + hu : '') +
+                (ha ? '<div class="mm-grp ok">✅ ĐÃ DUYỆT TỰ LUYỆN <span>(' + act.length + ')</span></div>' + ha : '') ||
+                '<div class="mm-empty">' + (S.loaded ? 'Chưa có yêu cầu xin tự luyện nào 🎉' : 'Đang tải...') + '</div>';
+            var sa = $('mm-suball'); if (sa) sa.onclick = approveAllSubs;
             $('mm-all').hidden = true; return;
         }
         var rows = S.users.filter(function (x) {
@@ -5884,40 +5891,50 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
     /* [CODE173] ===== MỞ KHÓA TOÀN BỘ theo môn học: danh sách yêu cầu / chip gói / phê duyệt 1-2 năm ===== */
     function subList(u) {
         var m = u.subs || {};
-        return Object.keys(m).map(function (k) { var s = m[k]; return (s && typeof s === 'object') ? { k: k, sj: s.sj || k.split('__')[0], g: s.g || (k.split('__')[1] || ''), st: s.st, yrs: s.yrs || 0, exp: +s.exp || 0, rq: +s.rq || 0, at: +s.at || 0 } : null; }).filter(Boolean);
+        return Object.keys(m).map(function (k) { var s = m[k]; return (s && typeof s === 'object') ? { k: k, sj: s.sj || k.split('__')[0], g: s.g || (k.split('__')[1] || ''), st: s.st, yrs: s.yrs || 0, exp: +s.exp || 0, rq: +s.rq || 0, at: +s.at || 0, n: s.n || '', kind: s.kind || '', id: s.id || '' } : null; }).filter(Boolean);
     }
     function subReqs() {
         var out = [];
         S.users.forEach(function (u) { subList(u).forEach(function (s) { if (s.st === 'pending') out.push({ u: u, s: s }); }); });
         return out;
     }
-    function subChips(u) {
-        var l = subList(u).filter(function (s) { return s.st === 'active' || s.st === 'pending'; });
-        if (!l.length) return '';
-        return '<div class="mm-subline">' + l.map(function (s) {
-            var nm = esc(s.sj + ' ' + s.g), x = ' <button type="button" class="mm-subx" data-a="subdel" data-k="' + esc(u.key) + '" data-s="' + esc(s.k) + '" title="Thu hồi / hủy gói này">✕</button>';
-            if (s.st === 'pending') return '<span class="mm-chip w">⏳ Xin mở khóa: ' + nm + '</span>';
-            var ok = s.exp > Date.now();
-            return '<span class="mm-chip ' + (ok ? 's' : 'x') + '">' + (ok ? '🔓 ' + nm + ' • ' + s.yrs + ' năm • đến ' + fmt(s.exp).split(' ')[0] : '⌛ ' + nm + ' • đã hết hạn ' + fmt(s.exp).split(' ')[0]) + x + '</span>';
-        }).join('') + '</div>';
+    function prNm(s) { return s.n ? s.n : (s.kind === 'A' ? 'Toàn bộ ' + s.sj + ' ' + s.g : (s.sj + ' ' + s.g)); }   /* [XIN-LUYEN] tên mục xin luyện */
+    function subChips(u) {   /* [XIN-LUYEN] ở các thẻ khác chỉ hiện số đếm cho gọn; duyệt / hủy ở thẻ "📝 Xin tự luyện" */
+        var l = subList(u), w = l.filter(function (s) { return s.st === 'pending'; }).length, a = l.filter(function (s) { return s.st === 'active'; }).length;
+        if (!w && !a) return '';
+        return '<div class="mm-subline">' + (w ? '<span class="mm-chip w">⏳ ' + w + ' yêu cầu xin tự luyện</span>' : '') + (a ? '<span class="mm-chip s">📝 Đã duyệt ' + a + ' mục tự luyện</span>' : '') + '</div>';
     }
-    function approveSub(u, sk, yrs) {
+    function prExtra(u, s) { return { sj: s.sj, g: s.g, u: u.u, name: u.name, cls: u.cls, rq: s.rq || 0, kind: s.kind || '', id: s.id || '', n: s.n || '' }; }
+    function approveSub(u, sk) {   /* [XIN-LUYEN] duyệt 1 yêu cầu: không thời hạn (để 100 năm), học sinh luyện lại tự do */
         var s = (u.subs || {})[sk]; if (!s) return;
-        if (!confirm('Phê duyệt ' + yrs + ' NĂM cho ' + u.name + ' (@' + u.u + ')\nMôn: ' + (s.sj || '') + ' ' + (s.g || '') + '\nThời hạn học mục này: ' + yrs + ' năm kể từ hôm nay. Hết hạn học sinh phải đăng kí lại.')) return;
-        S.busy = true; status('Đang phê duyệt ' + yrs + ' năm...');
-        adm().approveSub(u.key, sk, yrs, { sj: s.sj, g: s.g, u: u.u, name: u.name, cls: u.cls, rq: s.rq || 0 }).then(function (r) {
+        var nm = prNm(Object.assign({ n: '', kind: '' }, s));
+        if (!confirm('Duyệt cho ' + u.name + ' (@' + u.u + ') tự luyện:\n' + nm + '  (' + (s.sj || '') + ' ' + (s.g || '') + ')\n\nSau khi duyệt, học sinh luyện lại mục này bao nhiêu lần cũng được.')) return;
+        S.busy = true; status('Đang duyệt...');
+        adm().approveSub(u.key, sk, 100, prExtra(u, s)).then(function (r) {
             S.busy = false;
-            if (r) { u.subs[sk] = Object.assign({}, s, r); render(); status('✅ Đã phê duyệt ' + yrs + ' năm: ' + u.name + ' • ' + (s.sj || '') + ' ' + (s.g || '')); }
-            else status('⚠️ Không phê duyệt được, kiểm tra mạng rồi thử lại.');
+            if (r) { u.subs[sk] = Object.assign({}, s, r); render(); status('✅ Đã duyệt tự luyện: ' + u.name + ' • ' + nm); }
+            else status('⚠️ Không duyệt được, kiểm tra mạng rồi thử lại.');
         });
+    }
+    function approveAllSubs() {   /* [XIN-LUYEN] duyệt tất cả yêu cầu đang chờ */
+        var reqs = subReqs(); if (!reqs.length || S.busy) return;
+        if (!confirm('Duyệt TẤT CẢ ' + reqs.length + ' yêu cầu xin tự luyện đang chờ?')) return;
+        S.busy = true; status('Đang duyệt ' + reqs.length + ' yêu cầu...');
+        var i = 0, ok = 0;
+        (function next() {
+            if (i >= reqs.length) { S.busy = false; render(); status('✅ Đã duyệt ' + ok + '/' + reqs.length + ' yêu cầu xin tự luyện.'); return; }
+            var r = reqs[i++], u = r.u, s = (u.subs || {})[r.s.k] || {};
+            adm().approveSub(u.key, r.s.k, 100, prExtra(u, s)).then(function (res) { if (res) { ok++; u.subs[r.s.k] = Object.assign({}, s, res); } next(); });
+        })();
     }
     function dropSub(u, sk, revoke) {
         var s = (u.subs || {})[sk]; if (!s) return;
-        if (!confirm((revoke ? 'Thu hồi gói mở khóa' : 'Từ chối yêu cầu mở khóa') + ' của ' + u.name + ' (' + (s.sj || '') + ' ' + (s.g || '') + ')?')) return;
+        var nm = prNm(Object.assign({ n: '', kind: '' }, s));
+        if (!confirm((revoke ? 'Hủy quyền tự luyện' : 'Từ chối yêu cầu xin tự luyện') + ' của ' + u.name + ':\n' + nm + '  (' + (s.sj || '') + ' ' + (s.g || '') + ')?')) return;
         S.busy = true; status('Đang xử lý...');
         adm().dropSub(u.key, sk).then(function (ok) {
             S.busy = false;
-            if (ok) { delete u.subs[sk]; render(); status('✔ Đã ' + (revoke ? 'thu hồi' : 'từ chối') + ': ' + u.name); }
+            if (ok) { delete u.subs[sk]; render(); status('✔ Đã ' + (revoke ? 'hủy quyền tự luyện' : 'từ chối') + ': ' + u.name + ' • ' + nm); }
             else status('⚠️ Không thực hiện được, kiểm tra mạng rồi thử lại.');
         });
     }
@@ -5934,7 +5951,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
             }
             if (!r.ok) { S.loaded = true; render(); status('⚠️ ' + (r.err || 'Không tải được danh sách.')); return; }
             S.users = r.users; S.loaded = true;
-            if (S.tab === 'pending' && !S.users.some(function (x) { return x.st === 'pending'; }) && S.users.length) S.tab = 'all';   /* [TU-LUYEN-MO] không chuyển sang thẻ Mở khóa môn học (đã bỏ) */
+            if (S.tab === 'pending' && !S.users.some(function (x) { return x.st === 'pending'; }) && S.users.length) S.tab = subReqs().length ? 'unlock' : 'all';
             render(); status('Đã cập nhật ' + fmt(Date.now()) + ' • ' + S.users.length + ' thành viên');
         });
     }
@@ -5971,10 +5988,20 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
         try {
             var lm = $('login-modal');
             if (document.hidden || isStu() || !adm() || !adm().ready() || (lm && !lm.classList.contains('hidden'))) return;
-            adm().pendingCount().then(function (n) { if (n >= 0) setBadge(n); });
+            adm().pendingCount().then(function (n) { if (n >= 0) { setBadge(n); if (n > 0 && (prLastN < 0 || n > prLastN)) prAlert(n); prLastN = n; } });   /* [XIN-LUYEN] cảnh báo khi có yêu cầu mới */
         } catch (e) { }
     }
-    setTimeout(poll, 5000); setInterval(poll, 120000);
+    var prLastN = -1;
+    function prAlert(n) {   /* [XIN-LUYEN] thông báo nổi cho giáo viên: có yêu cầu chờ duyệt (đăng kí tài khoản / xin tự luyện) */
+        var o = $('pr-alert'); if (o) o.remove();
+        var d = document.createElement('div'); d.id = 'pr-alert'; d.setAttribute('role', 'alert');
+        d.style.cssText = 'position:fixed;top:14px;right:14px;z-index:100003;max-width:min(380px,92vw);background:linear-gradient(90deg,#f43f5e,#db2777);color:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 12px 30px rgba(0,0,0,.35);font:800 14px/1.45 Roboto,Arial,sans-serif;cursor:pointer;border:3px solid #fff';
+        d.innerHTML = '🔔 Có <b>' + n + '</b> yêu cầu đang chờ duyệt (đăng kí tài khoản / xin tự luyện).<br><u>Bấm vào đây để mở QUẢN LÍ THÀNH VIÊN</u> <span style="float:right;opacity:.85" data-x="1">✕</span>';
+        d.onclick = function (e) { d.remove(); if (e.target && e.target.getAttribute && e.target.getAttribute('data-x')) return; S.tab = 'pending'; open(); };
+        document.body.appendChild(d);
+        setTimeout(function () { if (d.parentNode) d.remove(); }, 20000);
+    }
+    setTimeout(poll, 5000); setInterval(poll, 60000);   /* [XIN-LUYEN] 60 giây/lần (trước đây 2 phút) */
     document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(poll, 800); });
     window.MemberMgr = { open: open, close: close, refresh: load };
 })();
@@ -6286,7 +6313,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
                 var users = toArr(res[0]), n = 0;
                 users.forEach(function (x) { if (x.st === 'pending') n++; });
                 mergeUnlock(users, res[1]);
-                /* [TU-LUYEN-MO] không cộng yêu cầu mở khóa môn học vào số đếm trên nút */
+                users.forEach(function (x) { Object.keys(x.subs || {}).forEach(function (k) { if (x.subs[k] && x.subs[k].st === 'pending') n++; }); });
                 return n;
             }, function () { return -1; });
         }
@@ -24629,7 +24656,53 @@ try { if (!isStu() && !localStorage.getItem(LSK0 + '_c137')) { st.lessons = {}; 
         return out;
     }
     function info(n) { return allSubj().filter(function (x) { return x[0] === n; })[0]; }
-    function isLocked(sj, g, cid) { return false; }   /* [TU-LUYEN-MO] (30/11) TỰ LUYỆN mở cho mọi học sinh / khách: không khóa chương, không cần MỞ KHÓA TOÀN BỘ, không thu phí (bản gốc CODE172/173: chương mặc định KHÓA, chỉ mở khi được duyệt gói 1 năm / 2 năm) */
+    function isLocked(sj, g, cid) { return false; }   /* [XIN-LUYEN] không khóa theo chương nữa (bản gốc CODE172/173: chương mặc định KHÓA, mở bằng gói 1-2 năm có phí); kiểm soát bằng XIN LUYỆN từng mục bên dưới */
+    /* ===== [XIN-LUYEN] (02/12) TỰ LUYỆN CÓ KIỂM SOÁT =====
+       - Học sinh CHƯA được giáo viên duyệt vào lớp: khóa toàn bộ TỰ LUYỆN.
+       - Đã vào lớp: mỗi mục (bài / chương / toàn bộ môn) lần đầu bấm "🙋 XIN LUYỆN" -> giáo viên duyệt ở QUẢN LÍ THÀNH VIÊN > "📝 Xin tự luyện"
+         -> từ đó học sinh luyện lại mục này bao nhiêu lần cũng được.
+       - Yêu cầu / duyệt lưu ở unlock/<tên đăng nhập>/<mục> (kênh có sẵn của CODE173/175), không thu phí, không thời hạn. */
+    function prInClass() { try { return !!(window.ClassNet && typeof ClassNet.isApprovedAny === 'function' && ClassNet.isApprovedAny('')); } catch (e) { return false; } }
+    function prKey(sj, g, kind, id) { return subKey(sj, g) + '__' + kind + '_' + String(id == null ? 'all' : id).replace(/[.$#\[\]\/|\u0000-\u001f\u007f\s]+/g, '_'); }
+    function prRec(sj, g, kind, id) { var u = stuKey(); if (u !== SUB.u) { SUB.map = {}; SUB.u = u; subLoadCache(); } return SUB.map[prKey(sj, g, kind, id)] || null; }
+    function prOk(sj, g, kind, id) { var r = prRec(sj, g, kind, id); return !!(r && r.st === 'active'); }
+    function prWait(sj, g, kind, id) { var r = prRec(sj, g, kind, id); return !!(r && r.st === 'pending'); }
+    /* nút cho học sinh: ÔN LUYỆN (đã duyệt) / ⏳ Chờ duyệt (đã gửi) / 🙋 XIN LUYỆN (lần đầu) */
+    function prBtn(sj, g, kind, id, attr, cls) {
+        if (!prInClass()) return '';
+        if (prOk(sj, g, kind, id)) return '<button class="bk-b ' + (cls || 'bk-go') + '" ' + attr + '>ÔN LUYỆN</button>';
+        if (prWait(sj, g, kind, id)) return '<span class="bk-lkchip wait" title="Đã gửi yêu cầu, chờ giáo viên duyệt">⏳ Chờ duyệt</span>';
+        return '<button class="bk-b bk-req" data-prq="' + kind + '" data-prid="' + esc(String(id)) + '" title="Gửi yêu cầu cho giáo viên duyệt mục này">🙋 XIN LUYỆN</button>';
+    }
+    function prName(sj, g, kind, id) {
+        if (kind === 'A') return 'Toàn bộ ' + sj + ' ' + g;
+        var it = lessons(sj, g).filter(function (x) { return String(x.id) === String(id); })[0];
+        return it ? it.n : String(id);
+    }
+    function prMsg(t) { if (window.prNotice) window.prNotice('Tự luyện', t); else alert(t); }
+    function prDenied() {
+        prMsg(prInClass() ? 'Mục này cần giáo viên duyệt. Em bấm 🙋 XIN LUYỆN rồi chờ giáo viên duyệt nhé!'
+            : 'Em cần được giáo viên DUYỆT VÀO LỚP thì mới tự luyện được.\n\nVào LỚP HỌC → Tìm lớp → Xin vào lớp, rồi chờ giáo viên duyệt nhé!');
+    }
+    function prRequest(sj, g, kind, id) {
+        if (!prInClass()) { prDenied(); return; }
+        var u = stuKey(), a = cloudApi();
+        if (!u) { prMsg('Em hãy ĐĂNG XUẤT rồi ĐĂNG NHẬP lại bằng tài khoản của mình để gửi yêu cầu cho giáo viên.'); return; }
+        if (prOk(sj, g, kind, id)) { render(true); return; }
+        if (prWait(sj, g, kind, id)) { prMsg('⏳ Yêu cầu của em đã được gửi, đang chờ giáo viên duyệt.'); subRefresh(true); return; }
+        if (!a) { prMsg('Máy này chưa kết nối máy chủ nên chưa gửi được yêu cầu. Em mở lại bằng LINK / QR VÀO LỚP của giáo viên rồi bấm lại nhé.'); return; }
+        var sess = {}; try { sess = JSON.parse(localStorage.getItem('matrix_active_session_v1') || '{}') || {}; } catch (e) { }
+        var k = prKey(sj, g, kind, id);
+        var rec = { u: u, name: sess.fullName || '', cls: sess.className || '', sj: sj, g: String(g), kind: kind, id: String(id), n: prName(sj, g, kind, id), st: 'pending', rq: Date.now(), yrs: 0, exp: 0 };
+        subToast('⟳ Đang gửi yêu cầu cho giáo viên…');
+        a.req('PATCH', 's', 'unlock/' + u + '/' + k, rec).then(function () {
+            SUB.map[k] = rec; SUB.u = u; subSaveCache(); render(true);
+            subToast('✅ Đã gửi yêu cầu. Giáo viên duyệt xong, nút ÔN LUYỆN sẽ hiện ra.');
+        }, function (er) {
+            try { unstatus(); } catch (e) { }
+            prMsg('Chưa gửi được yêu cầu (' + (er && er.message ? er.message : 'lỗi mạng') + '). Em bấm lại nhé.');
+        });
+    }
     /* ===== [CODE173] GÓI "MỞ KHÓA TOÀN BỘ" theo từng môn + lớp: lưu ở accounts/<tên đăng nhập>/subs/<môn__lớp> trên Firebase ===== */
     var SUB = { map: {}, t: 0, busy: false, u: '' }, SUB_LS = 'matrix_sub_cache_v1', DAY_MS = 86400000;
     function subKey(sj, g) { return String(sj + '__' + g).replace(/[.$#\[\]\/|\u0000-\u001f\u007f\s]+/g, '_'); }
@@ -24650,7 +24723,6 @@ try { if (!isStu() && !localStorage.getItem(LSK0 + '_c137')) { st.lessons = {}; 
     function subDaysLeft(sj, g) { var r = subRec(sj, g); return r ? Math.max(0, Math.ceil((+r.exp - Date.now()) / DAY_MS)) : 0; }
     function cloudApi() { return (window.CloudSync && window.CloudSync.api) || null; }
     function subRefresh(force) {
-        return;   /* [TU-LUYEN-MO] không còn gói mở khóa: không hỏi máy chủ (tiết kiệm Firebase) */
         if (!isStu() || SUB.busy) return;
         var u = stuKey(), a = cloudApi(); if (!u || !a) return;
         if (!force && Date.now() - SUB.t < 15000) return;
@@ -24716,8 +24788,9 @@ try { if (!isStu() && !localStorage.getItem(LSK0 + '_c137')) { st.lessons = {}; 
         if (!a) { subNotice('⚠️ Máy này chưa kết nối máy chủ nên chưa gửi được yêu cầu. Em mở lại bằng LINK / QR VÀO LỚP của giáo viên rồi bấm lại nhé.'); return; }
         subNotice('', function () { subSend(sj, g); }, true);
     }
-    function subBtnHtml(sj, g, allOpenQ) {   /* [TU-LUYEN-MO] chỉ còn nút ÔN LUYỆN toàn bộ (không còn MỞ KHÓA TOÀN BỘ / Còn N ngày / Chờ duyệt) */
-        return allOpenQ ? '<span class="bk-subw"><button class="bk-b bk-rootgo" data-allprac="1">ÔN LUYỆN</button></span>' : '';
+    function subBtnHtml(sj, g, allOpenQ) {   /* [XIN-LUYEN] dòng tên môn: ÔN LUYỆN toàn bộ cũng phải xin duyệt (không còn MỞ KHÓA TOÀN BỘ / phí) */
+        if (!prInClass()) return '<span class="bk-subw"><span class="bk-lkchip">🔒 Chưa được duyệt vào lớp</span></span>';
+        return allOpenQ ? '<span class="bk-subw">' + prBtn(sj, g, 'A', 'all', 'data-allprac="1"', 'bk-rootgo') + '</span>' : '';
     }   /* [CODE172] KHÓA theo từng CHƯƠNG, mặc định KHÓA (st.unl = các chương đã MỞ KHÓA) */
     function isCustomSubj(n) { return (st.custom || []).some(function (c) { return c && c.n === n; }); }
     function isCustomGrade(sj, g) {
@@ -25218,17 +25291,18 @@ try { if (!isStu() && !localStorage.getItem(LSK0 + '_c137')) { st.lessons = {}; 
             var allQ = 0; arr.forEach(function (x) { if (!x.h) allQ += st.q[sj + '|' + g + '|' + x.id] || 0; });
             var allOpenQ = 0, chOpen = true;   /* [CODE172] học sinh chỉ ÔN LUYỆN toàn bộ các chương đã MỞ KHÓA */
             arr.forEach(function (x) { if (x.h) { chOpen = !isLocked(sj, g, x.id); return; } if (chOpen) allOpenQ += st.q[sj + '|' + g + '|' + x.id] || 0; });
-            h += '<div class="bk-root"><span class="bk-rootn">' + esc(sj) + ' ' + esc(g) + '</span>' + (stu ? subBtnHtml(sj, g, allOpenQ) : '') + (stu ? '' : '<span class="bk-rootb">' + (allQ ? '<button class="bk-b bk-xw" data-xwr="1" title="Xuất file Word cho cả môn học (chọn chương / bài trong trang xuất)">📄 Xuất file word</button>' : '') + '<button class="bk-b" data-file="1">📎 Thêm danh sách từ file (Word, Excel, PDF, ảnh)</button><button class="bk-b" data-add="1">➕ Thêm / dán danh sách bài</button>' + (st.lessons[sj + '|' + g] && CUR[sj + '|' + g] ? '<button class="bk-b" data-reset="1">↺ Mặc định</button>' : '') + '</span>') + '</div>';
+            h += '<div class="bk-root"><span class="bk-rootn">' + esc(sj) + ' ' + esc(g) + '</span>' + (stu ? subBtnHtml(sj, g, allOpenQ) : '') + (stu ? '' : '<span class="bk-rootb">' + (allQ ? '<button class="bk-b bk-xw" data-xwr="1" title="Xuất file Word cho cả môn học (chọn chương / bài trong trang xuất)">📄 Xuất file word</button>' : '') + '<button class="bk-b" data-file="1">📎 Thêm danh sách từ file (Word, Excel, PDF, ảnh)</button><button class="bk-b" data-add="1">➕ Thêm / dán danh sách bài</button>' + (st.lessons[sj + '|' + g] && CUR[sj + '|' + g] ? '<button class="bk-b" data-reset="1">↺ Mặc định</button>' : '') + '</span>') + '</div>' +
+                (stu && !prInClass() ? '<div class="bk-prnote">🔒 Em cần được giáo viên <b>duyệt vào lớp</b> thì mới tự luyện được. Vào <b>LỚP HỌC → Tìm lớp → Xin vào lớp</b> rồi chờ giáo viên duyệt nhé!</div>' : (stu ? '<div class="bk-prnote ok">💡 Lần đầu luyện mục nào, em bấm <b>🙋 XIN LUYỆN</b> và chờ giáo viên duyệt. Đã duyệt rồi thì lần sau bấm <b>ÔN LUYỆN</b> là vào luôn.</div>' : ''));   /* [XIN-LUYEN] */
             if (!arr.length) h += '<div class="bk-empty"><b>Chưa có danh sách bài học</b><span>' + (stu ? 'Giáo viên sẽ cập nhật sớm.' : 'Bấm "➕ Thêm / dán danh sách bài" để nhập các bài học của lớp này.') + '</span></div>';
             var chLk = false;   /* [CODE172] trạng thái khóa của chương đang duyệt (bài trước chương đầu tiên luôn mở) */
             h += arr.map(function (x, ai) {
                 if (x.h) {
                     chLk = isLocked(sj, g, x.id);
                     var cq = 0; for (var z = ai + 1; z < arr.length && !arr[z].h; z++) cq += st.q[sj + '|' + g + '|' + arr[z].id] || 0;
-                    return '<div class="bk-ch"><span class="bk-chn">' + esc(x.n) + '</span>' + (stu ? (chLk ? '<span class="bk-lkchip">🔒 Đang khóa</span>' : '') : '') + (stu && !chLk && cq ? '<button class="bk-b bk-go" data-chap="' + x.id + '">ÔN LUYỆN</button>' : '') + (stu ? '' : ' <button class="bk-i bk-mi" data-mvc="' + x.id + '" data-d="-1" title="Chuyển chương lên trước"' + (arr.slice(0, ai).some(function (y) { return y.h; }) ? '' : ' disabled') + '>▲</button><button class="bk-i bk-mi" data-mvc="' + x.id + '" data-d="1" title="Chuyển chương xuống sau"' + (arr.slice(ai + 1).some(function (y) { return y.h; }) ? '' : ' disabled') + '>▼</button><button class="bk-i" data-ren="' + x.id + '">✏️</button><button class="bk-i" data-del="' + x.id + '">🗑</button>') + '</div>'; }
+                    return '<div class="bk-ch"><span class="bk-chn">' + esc(x.n) + '</span>' + (stu ? (chLk ? '<span class="bk-lkchip">🔒 Đang khóa</span>' : '') : '') + (stu && !chLk && cq ? prBtn(sj, g, 'C', x.id, 'data-chap="' + x.id + '"') : '') + (stu ? '' : ' <button class="bk-i bk-mi" data-mvc="' + x.id + '" data-d="-1" title="Chuyển chương lên trước"' + (arr.slice(0, ai).some(function (y) { return y.h; }) ? '' : ' disabled') + '>▲</button><button class="bk-i bk-mi" data-mvc="' + x.id + '" data-d="1" title="Chuyển chương xuống sau"' + (arr.slice(ai + 1).some(function (y) { return y.h; }) ? '' : ' disabled') + '>▼</button><button class="bk-i" data-ren="' + x.id + '">✏️</button><button class="bk-i" data-del="' + x.id + '">🗑</button>') + '</div>'; }
                 n++; var key = sj + '|' + g + '|' + x.id, q = st.q[key] || 0;
                 return '<div class="bk-ls"><span class="bk-no">' + n + '</span><span class="bk-ln">' + esc(x.n) + '' + '</span>' +
-                    (stu ? (q && !chLk ? '<button class="bk-b bk-go" data-act2="' + x.id + '">ÔN LUYỆN</button>' : '') :
+                    (stu ? (q && !chLk ? prBtn(sj, g, 'L', x.id, 'data-act2="' + x.id + '"') : '') :
                     '<button class="bk-i bk-mi" data-mvl="' + x.id + '" data-d="-1" title="Chuyển bài lên trên"' + ((ai === 0 || (ai === 1 && arr[0].h)) ? ' disabled' : '') + '>▲</button><button class="bk-i bk-mi" data-mvl="' + x.id + '" data-d="1" title="Chuyển bài xuống dưới"' + (ai === arr.length - 1 ? ' disabled' : '') + '>▼</button><button class="bk-i" data-ren="' + x.id + '">✏️</button><button class="bk-i" data-del="' + x.id + '">🗑</button>' + (q ? '<button class="bk-b bk-vw" data-view="' + x.id + '">👁 Xem câu hỏi</button>' : '') + '<button class="bk-b ' + (q ? 'bk-up' : 'bk-go') + '" data-act2="' + x.id + '">' + (q ? 'Cập nhật ngân hàng đề' : 'Tạo ngân hàng đề') + '</button>') + '</div>';
             }).join('');
         } else { h += viewHtml(); }
@@ -25408,12 +25482,13 @@ try { if (!isStu() && !localStorage.getItem(LSK0 + '_c137')) { st.lessons = {}; 
             var x = arr[i];
             if (x.h) {
                 if (done) break;
-                skip = stu && isLocked(sj, g, x.id);   /* [CODE172] học sinh: bỏ qua chương đang KHÓA */
+                skip = stu && (isLocked(sj, g, x.id) || (!!upToId && x.id !== upToId && !prOk(sj, g, 'C', x.id)));   /* [CODE172] + [XIN-LUYEN] luyện theo chương: chỉ lấy các chương đã được duyệt */
                 if (upToId && x.id === upToId) done = true;
                 if (skip) { cur = null; continue; }
                 cur = { id: x.id, name: x.n, items: [] }; list.push(cur);
             } else {
                 if (skip) continue;
+                if (stu && upToId && !cur) continue;   /* [XIN-LUYEN] luyện theo chương: bỏ các bài chưa thuộc chương nào */
                 if (!cur) { cur = { id: '_0', name: 'Các bài chưa thuộc chương', items: [] }; list.push(cur); }
                 cur.items.push({ key: sj + '|' + g + '|' + x.id, name: x.n });
             }
@@ -25464,6 +25539,11 @@ try { if (!isStu() && !localStorage.getItem(LSK0 + '_c137')) { st.lessons = {}; 
         if (q('[data-bkimp]')) { importBank(); return; }
         if (path.length < 2) return;
         var sj = path[0], g = path[1], arr = lessons(sj, g).slice(), id;
+        if (isStu() && (b = q('[data-prq]'))) { prRequest(sj, g, b.getAttribute('data-prq'), b.getAttribute('data-prid')); return; }   /* [XIN-LUYEN] gửi yêu cầu */
+        if (isStu()) {   /* [XIN-LUYEN] chặn nếu chưa vào lớp / chưa được duyệt mục này */
+            var prb = q('[data-allprac]') ? ['A', 'all'] : ((b = q('[data-chap]')) ? ['C', b.getAttribute('data-chap')] : ((b = q('[data-act2]')) ? ['L', b.getAttribute('data-act2')] : null));
+            if (prb && (!prInClass() || !prOk(sj, g, prb[0], prb[1]))) { prDenied(); render(true); return; }
+        }
         if (isStu() && ((b = q('[data-chap]')) || (b = q('[data-act2]')))) {   /* [CODE172] chặn học sinh khi chương đang khóa */
             var gid = b.getAttribute('data-chap') || b.getAttribute('data-act2'), cc = null;
             if (b.getAttribute('data-chap')) cc = gid;
@@ -28755,5 +28835,165 @@ try { if (!isStu() && !localStorage.getItem(LSK0 + '_c137')) { st.lessons = {}; 
             };
         })();
     </script>
+<script id="sec-auth-module">
+/* ======================================================================
+   [BAO-MAT] (02/12) ĐĂNG NHẬP BẢO MẬT FIREBASE CHO MÁY GIÁO VIÊN
+   - Máy giáo viên đăng nhập 1 lần bằng tài khoản Firebase Authentication (email + mật khẩu do giáo viên tạo).
+   - Mọi lệnh GHI lên nhánh học sinh (s/) từ máy giáo viên được gửi kèm "vé" (ID token) -> Luật Firebase mới chỉ cho
+     tài khoản giáo viên ghi đề, lớp, duyệt, điểm; học sinh chỉ được nộp bài mới, đăng kí, xin vào lớp, xin luyện.
+   - Học sinh KHÔNG cần đăng nhập Firebase; máy đang ở chế độ học sinh không bao giờ gửi vé của giáo viên.
+   - Chưa dán luật mới thì web chạy y như cũ (vé chỉ được gửi kèm, không bắt buộc).
+   ====================================================================== */
+(function () {
+    'use strict';
+    var LS = 'matrix_sec_v1';
+    var DEFAULT_K = 'AIzaSyC0NQwygkuLztnL6ICrCB-FvoQ8xIq5bn0';   /* khoá Web API của dự án quan-ly-giao-bai (khoá trình duyệt công khai, Firebase tự tạo) */
+    function $(id) { return document.getElementById(id); }
+    function ld() { try { return JSON.parse(localStorage.getItem(LS) || 'null') || {}; } catch (e) { return {}; } }
+    function sv(o) { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) { } }
+    function isStu() { try { return (0, eval)('isStudentMode') === true; } catch (e) { return false; } }
+    function teacherActive() {
+        if (isStu()) return false;
+        var lm = $('login-modal');
+        return !(lm && !lm.classList.contains('hidden'));
+    }
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function signedIn() { var o = ld(); return !!(o.k && o.rt && o.uid); }
+    function on() { return signedIn() && teacherActive(); }
+
+    /* ---------- Firebase Authentication qua REST (không cần thư viện) ---------- */
+    function post(url, body, form) {
+        return fetch(url, { method: 'POST', headers: { 'Content-Type': form ? 'application/x-www-form-urlencoded' : 'application/json' }, body: form ? body : JSON.stringify(body) })
+            .then(function (r) { return r.json().then(function (j) { if (!r.ok) { var m = (j && j.error && j.error.message) || ('HTTP ' + r.status); throw new Error(m); } return j; }); });
+    }
+    function viErr(m) {
+        m = String(m || '');
+        if (/INVALID_LOGIN_CREDENTIALS|INVALID_PASSWORD|EMAIL_NOT_FOUND/.test(m)) return 'Sai email hoặc mật khẩu.';
+        if (/API_KEY|API key not valid/i.test(m)) return 'Khoá Web API (API key) chưa đúng.';
+        if (/OPERATION_NOT_ALLOWED|PASSWORD_LOGIN_DISABLED/.test(m)) return 'Firebase chưa bật đăng nhập Email/Mật khẩu (Authentication → Sign-in method).';
+        if (/TOO_MANY_ATTEMPTS/.test(m)) return 'Thử sai quá nhiều lần, đợi vài phút rồi thử lại.';
+        if (/USER_DISABLED/.test(m)) return 'Tài khoản này đã bị khoá trong Firebase.';
+        if (/Failed to fetch|NetworkError/i.test(m)) return 'Không kết nối được mạng.';
+        return m;
+    }
+    function signIn(apiKey, email, pass) {
+        apiKey = String(apiKey || '').trim(); email = String(email || '').trim();
+        return post('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=' + encodeURIComponent(apiKey), { email: email, password: pass, returnSecureToken: true })
+            .then(function (j) {
+                sv({ k: apiKey, e: j.email || email, uid: j.localId, rt: j.refreshToken, it: j.idToken, exp: Date.now() + (Number(j.expiresIn) || 3600) * 1000 });
+                hideBar(); try { if (window.CloudSync && CloudSync.schedule) CloudSync.schedule(true); } catch (e) { }
+                return true;
+            });
+    }
+    var refreshing = null;
+    function token() {
+        var o = ld();
+        if (!o.k || !o.rt) return Promise.resolve('');
+        if (o.it && o.exp > Date.now() + 120000) return Promise.resolve(o.it);
+        if (refreshing) return refreshing;
+        refreshing = post('https://securetoken.googleapis.com/v1/token?key=' + encodeURIComponent(o.k), 'grant_type=refresh_token&refresh_token=' + encodeURIComponent(o.rt), true)
+            .then(function (j) {
+                var n = ld(); n.it = j.id_token; n.rt = j.refresh_token || n.rt; n.uid = j.user_id || n.uid; n.exp = Date.now() + (Number(j.expires_in) || 3600) * 1000; sv(n);
+                refreshing = null; return n.it;
+            }, function (e) {
+                refreshing = null;
+                if (!/Failed to fetch|NetworkError/i.test(String(e && e.message))) { var n = ld(); delete n.rt; delete n.it; sv(n); showBar(); }   /* phiên hết hạn / bị thu hồi -> mời đăng nhập lại */
+                return '';
+            });
+        return refreshing;
+    }
+    function signOut() { var o = ld(); sv({ k: o.k, e: o.e }); }
+    /* Gắn vé vào lệnh GHI lên nhánh học sinh (s/) khi máy đang ở chế độ GIÁO VIÊN và đã đăng nhập bảo mật */
+    window.__secWrap = function (method, b, url) {
+        try {
+            if (method === 'GET' || b !== 's' || !on()) return Promise.resolve(url);
+            return token().then(function (tk) { return tk ? url + (url.indexOf('?') >= 0 ? '&' : '?') + 'auth=' + encodeURIComponent(tk) : url; });
+        } catch (e) { return Promise.resolve(url); }
+    };
+
+    /* ---------- Luật Firebase mới (điền sẵn UID giáo viên) ---------- */
+    function rules(uid) {
+        var T = "$code.length >= 12 && auth != null && auth.uid === '" + String(uid || 'UID_GIAO_VIEN').replace(/'/g, '') + "'";
+        var C = '$code.length >= 12';
+        var r = {
+            rules: {
+                '.read': false, '.write': false,
+                t: { $code: { '.read': '$code.length >= 16', '.write': '$code.length >= 16' } },
+                s: {
+                    $code: {
+                        '.read': C,
+                        '.write': T,
+                        results: { $tid: { $rid: { '.write': C + " && newData.exists() && (!data.exists() || data.child('nd').val() === 1 || (!data.child('t').exists() && (newData.child('d').val() === data.child('d').val() || data.child('ts').val() > now - 900000)))" } } },
+                        mine: { $uk: { $id: { '.write': C + ' && newData.exists()' } } },
+                        rev: { $a: { '.write': C + ' && newData.isNumber()', $b: { '.write': C + ' && newData.isNumber()' } } },
+                        del: { results: { $k: { '.write': C + ' && !data.exists() && !newData.exists()' } } },
+                        accounts: { $u: { '.write': C + " && !data.exists() && newData.child('st').val() === 'pending'" } },
+                        joins: { $cid: { $k: { '.write': C + " && newData.exists() && (newData.child('status').val() === 'pending' || newData.child('status').val() === 'left') && (!data.exists() || data.child('status').val() !== 'approved')" } } },
+                        unlock: { $u: { $k: { '.write': C + " && !data.exists() && newData.child('st').val() === 'pending'" } } },
+                        avatars: { $k: { '.write': C + " && $k.beginsWith('hs_')" } },
+                        info: { '.write': C },
+                        live: { '.write': C }
+                    }
+                }
+            }
+        };
+        return JSON.stringify(r, null, 2);
+    }
+
+    /* ---------- Giao diện ---------- */
+    function hideBar() { var b = $('sec-bar'); if (b) b.remove(); }
+    function showBar() {
+        if (!teacherActive() || $('sec-bar')) return;
+        var d = document.createElement('div'); d.id = 'sec-bar'; d.setAttribute('role', 'alert');
+        d.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:100003;max-width:min(420px,92vw);background:#7c2d12;color:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 10px 26px rgba(0,0,0,.35);font:800 13.5px/1.45 Roboto,Arial,sans-serif;border:3px solid #fdba74;cursor:pointer';
+        d.innerHTML = '🔐 Máy này <b>chưa đăng nhập bảo mật</b>: thay đổi của giáo viên chưa lưu được lên máy chủ.<br><u>Bấm để đăng nhập</u>';
+        d.onclick = function () { open(); };
+        document.body.appendChild(d);
+    }
+    function denied(b) { if (b === 's' && teacherActive()) showBar(); }
+    function close() { var o = $('sec-overlay'); if (o) o.remove(); }
+    function open() {
+        if (isStu()) return;
+        close(); hideBar();
+        var o = ld(), si = signedIn();
+        var d = document.createElement('div'); d.id = 'sec-overlay';
+        d.style.cssText = 'position:fixed;inset:0;z-index:100004;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:10px;font-family:Roboto,Arial,sans-serif';
+        var inp = 'width:100%;box-sizing:border-box;border:2px solid #cbd5e1;border-radius:10px;padding:9px 11px;font-size:15px;font-weight:700;margin-top:4px';
+        var btn = function (bg) { return 'border:0;border-radius:999px;padding:9px 16px;font-weight:900;font-size:14px;cursor:pointer;color:#fff;background:' + bg; };
+        var h = '<div style="background:#fff;border-radius:20px;width:min(680px,100%);max-height:94vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.45);border:3px solid #86efac">' +
+            '<div style="display:flex;align-items:center;gap:8px;padding:12px 14px;background:linear-gradient(90deg,#059669,#0d9488);color:#fff"><b style="flex:1;font-size:18px;text-transform:uppercase">🔐 Bảo mật máy chủ</b><button type="button" id="sec-x" style="' + btn('rgba(255,255,255,.25)') + '">✕ Đóng</button></div>' +
+            '<div style="padding:14px 16px;font-size:14px;color:#0f172a;line-height:1.55">';
+        if (si) {
+            h += '<div style="padding:10px 12px;border-radius:12px;background:#ecfdf5;border:2px solid #6ee7b7;font-weight:800">✅ Máy này đã đăng nhập bảo mật: <b>' + esc(o.e) + '</b><br><span style="font-weight:700;color:#475569">UID giáo viên: <code>' + esc(o.uid) + '</code></span></div>' +
+                '<p style="margin:12px 0 6px;font-weight:800">Luật Firebase mới (đã điền sẵn UID của cô) — dán vào <b>Realtime Database → Rules</b> rồi bấm <b>Publish</b>:</p>' +
+                '<textarea id="sec-rules" readonly rows="10" style="' + inp + ';font-family:monospace;font-size:12px;font-weight:400">' + esc(rules(o.uid)) + '</textarea>' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button type="button" id="sec-copy" style="' + btn('#2563eb') + '">📋 Sao chép luật</button><button type="button" id="sec-out" style="' + btn('#64748b') + '">Đăng xuất bảo mật trên máy này</button></div>';
+        } else {
+            h += '<p style="margin:0 0 10px">Đăng nhập <b>1 lần trên mỗi máy giáo viên</b> (máy tính, điện thoại) bằng tài khoản giáo viên đã tạo trong <b>Firebase → Authentication</b>. Học sinh không cần làm bước này.</p>' +
+                (DEFAULT_K ? '<input id="sec-k" type="hidden" value="' + esc(o.k || DEFAULT_K) + '">' : '<label style="font-weight:900">Khoá Web API (Firebase → ⚙ Project settings → Web API Key)</label><input id="sec-k" style="' + inp + '" value="' + esc(o.k || '') + '" autocomplete="off" spellcheck="false">') +
+                '<label style="font-weight:900;display:block;margin-top:10px">1) Email tài khoản giáo viên</label><input id="sec-e" type="email" style="' + inp + '" value="' + esc(o.e || '') + '" autocomplete="username">' +
+                '<label style="font-weight:900;display:block;margin-top:10px">2) Mật khẩu</label><input id="sec-p" type="password" style="' + inp + '" autocomplete="current-password">' +
+                '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" id="sec-go" style="' + btn('#059669') + '">🔐 ĐĂNG NHẬP BẢO MẬT</button></div>';
+        }
+        h += '<div id="sec-msg" style="margin-top:10px;font-weight:800;min-height:20px"></div></div></div>';
+        d.innerHTML = h; document.body.appendChild(d);
+        d.addEventListener('click', function (e) { if (e.target === d) close(); });
+        $('sec-x').onclick = close;
+        var msg = function (t, ok) { var m = $('sec-msg'); if (m) { m.textContent = t; m.style.color = ok ? '#047857' : '#b91c1c'; } };
+        if (si) {
+            $('sec-copy').onclick = function () { var ta = $('sec-rules'); try { navigator.clipboard.writeText(ta.value).then(function () { msg('✓ Đã sao chép luật.', true); }, function () { ta.select(); document.execCommand('copy'); msg('✓ Đã sao chép luật.', true); }); } catch (e) { ta.select(); document.execCommand('copy'); msg('✓ Đã sao chép luật.', true); } };
+            $('sec-out').onclick = function () { if (!confirm('Đăng xuất bảo mật trên máy này?\nSau khi đã dán luật mới, máy này sẽ không lưu được thay đổi của giáo viên cho tới khi đăng nhập lại.')) return; signOut(); open(); };
+        } else {
+            $('sec-go').onclick = function () {
+                var k = $('sec-k').value, e = $('sec-e').value, p = $('sec-p').value;
+                if (!k.trim() || !e.trim() || !p) { msg('Vui lòng điền đủ 3 ô.', false); return; }
+                msg('Đang đăng nhập...', true);
+                signIn(k, e, p).then(function () { open(); var m = $('sec-msg'); if (m) { m.textContent = '✅ Đăng nhập thành công.'; m.style.color = '#047857'; } }, function (er) { msg('⚠️ ' + viErr(er && er.message), false); });
+            };
+        }
+    }
+    window.SecAuth = { open: open, close: close, on: on, signedIn: signedIn, token: token, denied: denied, rules: function () { return rules(ld().uid); }, signOut: signOut };
+})();
+</script>
 </body>
 </html>
