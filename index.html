@@ -29143,5 +29143,53 @@ try { if (!isStu() && !localStorage.getItem(LSK0 + '_c137')) { st.lessons = {}; 
     window.OpenGate = { check: check, allow: allow };
 })();
 </script>
+<script id="go-telex-module">
+/* ======================================================================
+   [GO-TELEX] (03/12) Gõ tiếng Việt (Telex / VNI bằng GoTiengViet, EVKey, Unikey...) không bị rơi chữ ở MỌI ô gõ chữ.
+   Trình duyệt (Cốc Cốc / Chrome) hay chen 2 thứ vào ô đang gõ, tranh phím với bộ gõ («Văn» -> «Vn», «học» -> «h»):
+     - ô GỢI Ý các chữ đã gõ trước đây (VD họ tên học sinh thử, tên thư mục cũ);
+     - KIỂM TRA CHÍNH TẢ tiếng Anh (gạch đỏ dưới chữ tiếng Việt).
+   Với mọi ô gõ chữ (một dòng, nhiều dòng, ô tìm kiếm): tắt gợi ý, tắt kiểm tra chính tả, đặt «tên ô» ngẫu nhiên
+   để trình duyệt không còn chữ cũ nào để gợi ý. Ô có danh sách chọn sẵn của CODE (datalist) vẫn giữ danh sách.
+   Giữ nguyên: ô tên đăng nhập / mật khẩu (trình duyệt vẫn nhớ mật khẩu), ô số, ngày giờ, ô chọn, ô có tên riêng do CODE đặt.
+   Không đổi id, giá trị hay cách xử lý của ô nào.
+   ====================================================================== */
+(function () {
+    'use strict';
+    var KEEP_AC = /^(username|current-password|new-password|one-time-code|email)$/i;
+    function texty(el) {
+        if (!el || el.nodeType !== 1) return false;
+        if (el.tagName === 'TEXTAREA') return true;
+        if (el.tagName !== 'INPUT') return false;
+        var t = (el.getAttribute('type') || 'text').toLowerCase();
+        return t === 'text' || t === 'search';
+    }
+    function rnd() { return 'gtv-' + Math.random().toString(36).slice(2, 10); }
+    function prep(el) {
+        if (!texty(el) || el.hasAttribute('data-gtv')) return;
+        if (KEEP_AC.test(el.getAttribute('autocomplete') || '')) return;
+        if (el.hasAttribute('name')) return;                                   /* tên riêng do CODE đặt -> giữ nguyên */
+        el.setAttribute('data-gtv', '1');
+        el.setAttribute('spellcheck', 'false');
+        if (!el.hasAttribute('list')) el.setAttribute('autocomplete', 'off');  /* ô có datalist: giữ danh sách chọn sẵn */
+        el.setAttribute('name', rnd());
+    }
+    function scan(root) {
+        if (!root || root.nodeType !== 1) return;
+        if (root.tagName === 'INPUT' || root.tagName === 'TEXTAREA') { prep(root); return; }
+        if (!root.querySelectorAll) return;
+        var l = root.querySelectorAll('input,textarea');
+        for (var i = 0; i < l.length; i++) prep(l[i]);
+    }
+    scan(document.body);
+    document.addEventListener('focusin', function (e) { prep(e.target); }, true);   /* phòng ô sinh ra mà chưa kịp quét */
+    try {
+        new MutationObserver(function (ms) {
+            for (var i = 0; i < ms.length; i++) { var a = ms[i].addedNodes; for (var j = 0; j < a.length; j++) scan(a[j]); }
+        }).observe(document.body, { childList: true, subtree: true });
+    } catch (e) { }
+    window.GoTelex = { scan: scan };
+})();
+</script>
 </body>
 </html>
