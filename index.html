@@ -3041,7 +3041,7 @@ body.is-student #bank-modal .bk-ls .bk-req{padding:7px 11px}
                 <div class="text-center text-5xl mb-2">📁</div>
                 <h3 id="folder-modal-title" class="text-2xl font-black text-slate-800 uppercase text-center mb-1">Tạo thư mục</h3>
                 <p id="folder-modal-context" class="text-[15px] font-bold text-slate-500 text-center mb-4"></p>
-                <input id="folder-name-input" type="text" maxlength="80" autocomplete="off" placeholder="VD: Hóa học 10, Hóa học 11, Đề thi HSG..." onkeydown="if(event.key==='Enter') submitFolderModal()" class="w-full border-2 border-purple-300 focus:border-purple-600 rounded-2xl px-4 py-3 text-lg font-bold text-slate-800 outline-none">
+                <input id="folder-name-input" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="VD: Hóa học 10, Hóa học 11, Đề thi HSG..." onkeydown="if(event.key==='Enter') submitFolderModal()" class="w-full border-2 border-purple-300 focus:border-purple-600 rounded-2xl px-4 py-3 text-lg font-bold text-slate-800 outline-none">
                 <p id="folder-modal-error" class="hidden text-red-600 text-sm font-bold mt-2"></p>
                 <div class="grid grid-cols-2 gap-3 mt-5">
                     <button type="button" onclick="closeFolderModal()" class="py-3 rounded-2xl font-black text-slate-700 bg-slate-200 hover:bg-slate-300 uppercase text-base tracking-wider active:scale-95 transition-transform">HỦY</button>
@@ -19044,6 +19044,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
             const input = document.getElementById('folder-name-input');
             const err = document.getElementById('folder-modal-error');
             input.value = initialName || '';
+            input.setAttribute('name', 'fd-' + Date.now().toString(36));   /* [GO-TELEX] tên ô đổi mỗi lần mở -> trình duyệt không hiện gợi ý chữ cũ (gợi ý làm bộ gõ Telex mất chữ) */
             err.classList.add('hidden');
             const modal = document.getElementById('folder-modal');
             modal.classList.remove('hidden');
