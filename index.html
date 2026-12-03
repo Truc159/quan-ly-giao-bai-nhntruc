@@ -5719,7 +5719,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
         var o = document.createElement('div'); o.id = 'mm-overlay'; o.hidden = true;
         o.innerHTML = '<div id="mm-card" role="dialog" aria-modal="true">' +
             '<div id="mm-head"><h2>👥 Quản lí thành viên</h2><button type="button" id="mm-refresh">⟳ Làm mới</button><button type="button" id="mm-close">✕ Đóng</button></div>' +
-            '<div id="mm-tools"><button type="button" class="mm-tab" data-t="pending">Chờ duyệt</button><button type="button" class="mm-tab" data-t="approved">Đã duyệt</button><button type="button" class="mm-tab" data-t="all">Tất cả</button><button type="button" class="mm-tab" data-t="unlock">📝 Xin tự luyện</button>' +
+            '<div id="mm-tools"><button type="button" class="mm-tab" data-t="pending">Chờ duyệt</button><button type="button" class="mm-tab" data-t="approved">Đã duyệt</button><button type="button" class="mm-tab" data-t="all">Tất cả</button><button type="button" class="mm-tab" data-t="class">🏫 Theo lớp</button><button type="button" class="mm-tab" data-t="unlock">📝 Xin tự luyện</button>' +
             '<input id="mm-search" type="search" placeholder="Tìm tên, lớp, tên đăng nhập..." autocomplete="off"></div>' +
             '<div id="mm-list"></div>' +
             '<div id="mm-foot"><div id="mm-status"></div><button type="button" id="mm-all" hidden>✅ DUYỆT TẤT CẢ</button></div></div>';
@@ -5748,7 +5748,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
         Array.prototype.forEach.call(document.querySelectorAll('.mm-tab'), function (b) {
             var t = b.getAttribute('data-t');
             b.classList.toggle('on', t === S.tab);
-            b.textContent = (t === 'pending' ? 'Chờ duyệt (' + pend + ')' : t === 'approved' ? 'Đã duyệt (' + appr + ')' : t === 'unlock' ? '📝 Xin tự luyện (' + pendSub + ')' : 'Tất cả (' + S.users.length + ')');
+            b.textContent = (t === 'pending' ? 'Chờ duyệt (' + pend + ')' : t === 'approved' ? 'Đã duyệt (' + appr + ')' : t === 'unlock' ? '📝 Xin tự luyện (' + pendSub + ')' : t === 'class' ? '🏫 Theo lớp' : 'Tất cả (' + S.users.length + ')');   /* [THEO-LOP] */
         });
         setBadge(pend + pendSub);
         var q = norm(S.q.trim());
@@ -5781,18 +5781,24 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
             var sa = $('mm-suball'); if (sa) sa.onclick = approveAllSubs;
             $('mm-all').hidden = true; return;
         }
+        if (S.tab === 'class' && window.MMClass) {   /* [THEO-LOP] */
+            $('mm-list').innerHTML = MMClass.html(S.users, function (x) { return !q || norm(x.name + ' ' + x.cls + ' ' + x.u).indexOf(q) >= 0; }, rowOf, S.loaded);
+            var all0 = $('mm-all'); all0.hidden = !(pend > 0); all0.textContent = '✅ DUYỆT TẤT CẢ (' + pend + ')';
+            return;
+        }
         var rows = S.users.filter(function (x) {
             if (S.tab !== 'all' && x.st !== S.tab) return false;
             return !q || norm(x.name + ' ' + x.cls + ' ' + x.u).indexOf(q) >= 0;
         }).sort(function (a, b) { return (a.st === b.st ? 0 : (a.st === 'pending' ? -1 : 1)) || (b.ts - a.ts); });
-        var h = rows.map(function (x) {
+        var h = rows.map(rowOf).join('');
+        function rowOf(x) {   /* [THEO-LOP] tách ra để thẻ Theo lớp dùng chung */
             var ini = esc((x.name || x.u || '?').trim().split(/\s+/).pop().charAt(0).toUpperCase());
             return '<div class="mm-row ' + x.st + '"><div class="mm-av">' + ini + '</div><div class="mm-info"><div class="mm-name">' + esc(x.name || '(chưa có tên)') +
                 '<span class="mm-chip ' + (x.st === 'pending' ? 'p">⏳ Chờ duyệt' : 'a">✔ Đã duyệt') + '</span>' + (x.localOnly ? '<span class="mm-chip l">chỉ trên máy này</span>' : '') + '</div>' +
                 '<div class="mm-sub">Lớp ' + esc(x.cls || '—') + ' • @' + esc(x.u) + (x.ts ? ' • đăng kí ' + fmt(x.ts) : '') + '</div>' + subChips(x) + '</div>' +
                 '<div class="mm-act">' + (x.st === 'pending' ? '<button type="button" class="mm-ok" data-a="ok" data-k="' + esc(x.key) + '">✅ PHÊ DUYỆT</button>' : '') +
                 '<button type="button" class="mm-del" data-a="del" data-k="' + esc(x.key) + '">🗑 XÓA</button></div></div>';
-        }).join('');
+        }
         $('mm-list').innerHTML = h || '<div class="mm-empty">' + (S.loaded ? (S.tab === 'pending' ? 'Không có thành viên nào đang chờ duyệt 🎉' : 'Chưa có thành viên nào.') : 'Đang tải...') + '</div>';
         var all = $('mm-all'); all.hidden = !((S.tab === 'pending' || S.tab === 'all') && pend > 0); all.textContent = '✅ DUYỆT TẤT CẢ (' + pend + ')';
     }
@@ -28609,6 +28615,129 @@ try { if (!isStu() && !localStorage.getItem(LSK0 + '_c137')) { st.lessons = {}; 
     /* Lớp học của tôi: bấm bài đã làm của đề CHỈ 1 LẦN -> báo luôn, không mở đề */
     function openBlocked(tid) { if (isOnce(tid) && localDone(tid)) { warn(); return true; } return false; }
     window.OnceGate = { allow: allow, localDone: localDone, warn: warn, isOnce: isOnce, openBlocked: openBlocked };
+})();
+</script>
+<style id="mm-class-css">
+/* [THEO-LOP] (03/12) QUẢN LÍ THÀNH VIÊN -> thẻ «🏫 Theo lớp» */
+.mm-tab[data-t="class"]{border-color:#93c5fd;color:#1e40af}.mm-tab[data-t="class"].on{background:#2563eb;border-color:#2563eb;color:#fff}
+.mmc-sum{border:2px solid #bfdbfe;background:#eff6ff;border-radius:14px;padding:8px 10px}
+.mmc-sum-t{font-size:12px;font-weight:900;color:#1e3a8a;text-transform:uppercase;margin-bottom:6px}
+.mmc-chips{display:flex;flex-wrap:wrap;gap:6px}
+.mmc-chip{border:2px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;font-weight:900;font-size:12px;padding:4px 10px;cursor:pointer}
+.mmc-chip.ok{border-color:#86efac;background:#f0fdf4;color:#166534}.mmc-chip.w{border-color:#fcd34d;background:#fffbeb;color:#92400e}
+.mmc-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;scroll-margin-top:8px}
+.mmc-h .mmc-t{font-size:15px;font-weight:900}
+.mmc-h .mmc-n{font-weight:700;font-size:13px}
+.mmc-ss{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:900}
+.mmc-siso{width:58px;border:2px solid #93c5fd;border-radius:8px;padding:2px 6px;font-size:14px;font-weight:900;color:#0f172a;text-align:center;background:#fff}
+.mmc-st{margin-left:auto;font-size:13px;font-weight:900;border-radius:999px;padding:3px 10px;background:#fff}
+.mmc-st.ok{color:#166534}.mmc-st.w{color:#b45309}.mmc-st.n{color:#64748b;font-weight:700}
+.mmc-miss{border:2px dashed #fca5a5;background:#fff7f7;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:700;color:#7f1d1d;line-height:1.5}
+.mmc-miss b{color:#991b1b}
+.mmc-copy{border:0;border-radius:999px;background:#dc2626;color:#fff;font-weight:900;font-size:12px;padding:4px 10px;cursor:pointer;margin-left:6px}
+</style>
+<script id="mm-class-module">
+/* ======================================================================
+   [THEO-LOP] (03/12) QUẢN LÍ THÀNH VIÊN — thẻ «🏫 Theo lớp»: xem lớp nào đã đủ thành viên, lớp nào còn thiếu.
+   - Lớp của mỗi em = mã lớp đọc ở CUỐI ô «Lớp» em gõ khi đăng kí (4–5 kí tự: 12A1, 12A15, 10C2...),
+     không phân biệt hoa thường / dấu / khoảng trắng («Lớp 12a15», «12 A15», «12A15» -> 12A15).
+     Ô Lớp không đọc được -> thử đuôi tên đăng nhập; vẫn không được -> nhóm «Chưa rõ lớp».
+   - Mỗi lớp: số đã duyệt, số chờ duyệt; cô nhập SĨ SỐ (lưu trên máy này) -> ✅ Đủ / ⚠ Thiếu N.
+   - Lớp trong QUẢN LÍ LỚP HỌC cùng mã có danh sách học sinh -> liệt kê em nào CHƯA CÓ TÀI KHOẢN + nút chép để nhắn.
+   - Chỉ thêm cách xem; phê duyệt / xóa vẫn là nút cũ của QUẢN LÍ THÀNH VIÊN.
+   ====================================================================== */
+(function () {
+    'use strict';
+    var LS = 'mm_siso_v1', NONE = '_';
+    function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+    function g(n) { try { return (0, eval)(n); } catch (e) { return undefined; } }
+    function strip(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'D').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+    function loose(s) { return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase().replace(/\s+/g, ' ').trim(); }
+    /* mã lớp ở cuối chuỗi: khối 6–12 + chữ + số (12A15, 12A1, 9A3, 10TIN); tailOnly=false thì lấy mã lớp cuối cùng có trong chuỗi */
+    function keyOf(s, tailOnly) {
+        var t = strip(s); if (!t) return '';
+        var m = t.match(/(1[0-2]|[6-9])([A-Z]{1,3})(\d{1,2})?$/);
+        if (m) return m[1] + m[2] + (m[3] || '');
+        if (tailOnly) return '';
+        var all = t.match(/(1[0-2]|[6-9])[A-Z]{1,3}\d{0,2}/g);
+        return all ? all[all.length - 1] : '';
+    }
+    function classOf(x) { return keyOf(x.cls, false) || keyOf(x.u, true) || NONE; }
+    function ld() { try { var o = JSON.parse(localStorage.getItem(LS) || '{}'); return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; } }
+    function sv(o) { try { localStorage.setItem(LS, JSON.stringify(o)); } catch (e) { } }
+    /* danh sách học sinh ở QUẢN LÍ LỚP HỌC theo mã lớp */
+    function rosters() {
+        var C = g('classesData'), out = {};
+        if (!Array.isArray(C) || !C.length) { try { C = JSON.parse(localStorage.getItem('matrix_classes_v1') || '[]'); } catch (e) { C = []; } }
+        (Array.isArray(C) ? C : []).forEach(function (c) {
+            var k = c && keyOf(c.name, false); if (!k) return;
+            var o = out[k] || (out[k] = {});
+            (c.students || []).forEach(function (s) { var n = s && String(s.name || '').trim(); if (n) o[loose(n)] = n; });
+        });
+        return out;
+    }
+    function natural(a, b) { return a.localeCompare(b, 'vi', { numeric: true }); }
+    function byName(a, b) {
+        var A = String(a.name || a.u || '').trim().split(/\s+/), B = String(b.name || b.u || '').trim().split(/\s+/);
+        return (A[A.length - 1] || '').localeCompare(B[B.length - 1] || '', 'vi') || String(a.name || '').localeCompare(String(b.name || ''), 'vi');
+    }
+    function stOf(ap, pe, ss) {
+        var w = pe ? ' (+' + pe + ' chờ duyệt)' : '';
+        if (!(ss > 0)) return { c: 'n', t: 'Nhập sĩ số để so', chip: '' };
+        if (ap >= ss) return { c: 'ok', t: '✅ Đủ ' + ap + '/' + ss + w, chip: 'ok' };
+        return { c: 'w', t: '⚠ Thiếu ' + (ss - ap) + ' (' + ap + '/' + ss + ')' + w, chip: 'w' };
+    }
+    function chipTxt(k, ap, ss) { return (k === NONE ? '❓ Chưa rõ lớp' : k) + ' · ' + ap + (ss > 0 ? '/' + ss + (ap >= ss ? ' ✅' : ' ⚠') : ''); }
+    var MISS = {};
+    /* users: mọi tài khoản; match(x): khớp ô tìm kiếm; rowOf(x): dòng thành viên của CODE (giữ nút PHÊ DUYỆT / XÓA) */
+    function html(users, match, rowOf, loaded) {
+        if (!users.length) return '<div class="mm-empty">' + (loaded ? 'Chưa có thành viên nào.' : 'Đang tải...') + '</div>';
+        var G = {}, SS = ld(), R = rosters(), searching = !match({ name: '', cls: '', u: '' }); MISS = {};
+        users.forEach(function (x) { var k = classOf(x); (G[k] || (G[k] = [])).push(x); });
+        var keys = Object.keys(G).sort(function (a, b) { return a === NONE ? 1 : b === NONE ? -1 : natural(a, b); });
+        var chips = '', body = '';
+        keys.forEach(function (k) {
+            var L = G[k], ap = L.filter(function (x) { return x.st !== 'pending'; }).length, pe = L.length - ap, ss = +SS[k] || 0, st = stOf(ap, pe, ss);
+            chips += '<button type="button" class="mmc-chip ' + st.chip + '" id="mmc-c-' + k + '" data-mmc="go" data-k="' + k + '">' + esc(chipTxt(k, ap, ss)) + '</button>';
+            var shown = L.filter(match).sort(function (a, b) { return (a.st === b.st ? 0 : (a.st === 'pending' ? -1 : 1)) || byName(a, b); });
+            var miss = '';
+            if (k !== NONE && R[k]) {
+                var have = {}; L.forEach(function (x) { have[loose(x.name)] = 1; });
+                var lst = Object.keys(R[k]).filter(function (n) { return !have[n]; }).map(function (n) { return R[k][n]; }).sort(function (a, b) { return byName({ name: a }, { name: b }); });
+                if (lst.length) { MISS[k] = lst; miss = '<div class="mmc-miss">📋 Có trong danh sách lớp nhưng <b>chưa có tài khoản (' + lst.length + ')</b>: ' + esc(lst.join(', ')) + '<button type="button" class="mmc-copy" data-mmc="copy" data-k="' + k + '">📋 Chép để nhắn</button></div>'; }
+            }
+            if (searching && !shown.length) return;   /* đang tìm: chỉ hiện lớp có em khớp */
+            body += '<div class="mm-grp mmc-h ' + (st.c === 'ok' ? 'ok' : st.c === 'w' ? 'w' : '') + '" id="mmc-' + k + '" data-k="' + k + '" data-ap="' + ap + '" data-pe="' + pe + '">' +
+                '<span class="mmc-t">🏫 ' + (k === NONE ? 'Chưa rõ lớp' : 'Lớp ' + k) + '</span>' +
+                '<span class="mmc-n">✔ ' + ap + ' đã duyệt' + (pe ? ' · ⏳ ' + pe + ' chờ duyệt' : '') + '</span>' +
+                (k === NONE ? '' : '<label class="mmc-ss">Sĩ số <input class="mmc-siso" type="number" min="0" max="99" inputmode="numeric" data-k="' + k + '" value="' + (ss > 0 ? ss : '') + '" placeholder="—"></label>') +
+                '<span class="mmc-st ' + st.c + '">' + esc(k === NONE ? 'Ô «Lớp» không đọc được mã lớp' : st.t) + '</span></div>' +
+                miss + shown.map(rowOf).join('');
+        });
+        return '<div class="mmc-sum"><div class="mmc-sum-t">🏫 Tổng quan theo lớp · đã duyệt / sĩ số · bấm vào lớp để xem</div><div class="mmc-chips">' + chips + '</div></div>' + body;
+    }
+    /* nhập sĩ số -> lưu + cập nhật ngay trạng thái lớp đó (không vẽ lại cả danh sách) */
+    document.addEventListener('input', function (e) {
+        var el = e.target; if (!el || !el.classList || !el.classList.contains('mmc-siso')) return;
+        var k = el.getAttribute('data-k'), v = parseInt(el.value, 10), o = ld();
+        if (v > 0) o[k] = Math.min(v, 99); else delete o[k];
+        sv(o);
+        var h = document.getElementById('mmc-' + k); if (!h) return;
+        var ap = +h.getAttribute('data-ap') || 0, pe = +h.getAttribute('data-pe') || 0, ss = +o[k] || 0, st = stOf(ap, pe, ss);
+        h.classList.remove('ok', 'w'); if (st.c === 'ok' || st.c === 'w') h.classList.add(st.c);
+        var se = h.querySelector('.mmc-st'); if (se) { se.className = 'mmc-st ' + st.c; se.textContent = st.t; }
+        var c = document.getElementById('mmc-c-' + k); if (c) { c.className = 'mmc-chip ' + st.chip; c.textContent = chipTxt(k, ap, ss); }
+    });
+    document.addEventListener('click', function (e) {
+        var b = e.target && e.target.closest ? e.target.closest('button[data-mmc]') : null; if (!b) return;
+        var k = b.getAttribute('data-k');
+        if (b.getAttribute('data-mmc') === 'go') { var h = document.getElementById('mmc-' + k); if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+        var lst = MISS[k] || []; if (!lst.length) return;
+        var txt = 'Lớp ' + k + ' — các em chưa có tài khoản (' + lst.length + '):\n' + lst.map(function (n, i) { return (i + 1) + '. ' + n; }).join('\n') + '\nCác em đăng kí tài khoản trên web lớp học rồi chờ cô duyệt để vào thi nhé.';
+        function ok() { b.textContent = '✅ Đã chép'; setTimeout(function () { b.textContent = '📋 Chép để nhắn'; }, 1800); }
+        try { navigator.clipboard.writeText(txt).then(ok, function () { window.prompt('Chép đoạn này để nhắn:', txt); }); } catch (x) { window.prompt('Chép đoạn này để nhắn:', txt); }
+    });
+    window.MMClass = { html: html, keyOf: keyOf, classOf: classOf };
 })();
 </script>
 </body>
