@@ -2562,6 +2562,7 @@ body.is-student #bank-modal .bk-ls .bk-req{padding:7px 11px}
                                 <span>PHÚT</span>
                                 <datalist id="edit-time-presets"><option value="5"><option value="10"><option value="15"><option value="20"><option value="30"><option value="45"><option value="60"><option value="90"></datalist>
                             </div>
+                            <label id="ed-f-once" title="Tích: mỗi học sinh chỉ được thi 1 lần. Không tích: học sinh được thi lại nhiều lần để ôn tập (kết quả lần đầu đã ghi nhận)." class="px-3.5 py-2 rounded-full font-black text-white shadow-sm text-xs uppercase flex items-center gap-1.5 cursor-pointer select-none" style="background:linear-gradient(90deg,#f43f5e,#dc2626)"><input id="edit-once" type="checkbox" class="w-4 h-4 cursor-pointer" style="accent-color:#fff"> 🔒 CHỈ CHO THI 1 LẦN</label>   <!-- [THI-1-LAN] -->
                             <button type="button" onclick="openWordImportModal()" class="px-4 py-2 rounded-full font-black text-white bg-gradient-to-r from-sky-500 to-cyan-600 hover:from-sky-600 shadow-sm text-xs uppercase flex items-center gap-1.5 transition-transform active:scale-95">
                                 📄 Nhập từ File Word (.docx)
                             </button>
@@ -8258,6 +8259,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
             if (_gw === 'guest' || _gw === 'login') { showModal('Chưa đăng nhập', 'Em cần đăng nhập (Họ và tên + Lớp) trước khi làm bài thi.', 'error'); return; }
             if (_gw === 'approve') { showModal('Chưa được phê duyệt', 'Em cần tham gia lớp học và được giáo viên phê duyệt trước khi làm bài thi.\n\nHãy vào mục LỚP HỌC → Tìm lớp → Xin vào lớp, rồi chờ giáo viên duyệt.', 'error'); return; }
             if (window.OpenGate && !OpenGate.allow(currentTopicId, startStudentQuiz)) return;   /* [GIO-MO-DE] chưa tới giờ bắt đầu */
+            if (window.OnceGate && !OnceGate.allow(currentTopicId, startStudentQuiz)) return;   /* [THI-1-LAN] số lần thi theo cấu hình đề */
             showAcRules();
         }
         /* [GATE] '' = được làm BÀI THI; 'guest' = khách; 'login' = chưa đăng nhập đủ Họ tên + Lớp; 'approve' = chưa được duyệt vào lớp */
@@ -11252,6 +11254,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
             });
             if (soArr.some(x => x)) compact.so = soArr;
             if (topic.essayAI && topic.essayAI.key) compact.ai = topic.essayAI;   // [CODE179] cấu hình AI chấm tự luận đi theo link
+            if (topic.once === true) compact.o1 = 1;   // [THI-1-LAN]
             // [CODE33] nhóm câu hỏi: gr[i] = 0 | [mã nhóm, dữ kiện (chỉ ở câu đầu nhóm)]
             const grArr = (topic.questions || []).map(q => q.gid ? [String(q.gid), String(q.ginfo || ''), String(q.gm || '')] : 0);
             if (grArr.some(x => x)) compact.gr = grArr;
@@ -11385,6 +11388,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
                     grade: compact.g || 'Lớp 12',
                     secretMessage: compact.m || 'BIẾT ƠN THẦY CÔ',
                     timeLimit: Number(compact.l) || 50,
+                    once: compact.o1 === 1,   // [THI-1-LAN]
                     matrixConfig: { palette, pattern },
                     scoring: compact.sc || null,
                     shuffle: compact.sh || null,
@@ -12730,6 +12734,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
             const set = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
             set('edit-shq-mc', sh.q && sh.q.mc); set('edit-shq-tf', sh.q && sh.q.tf); set('edit-shq-sa', sh.q && sh.q.sa); set('edit-shq-es', sh.q && sh.q.es);
             set('edit-sho-mc', sh.o && sh.o.mc); set('edit-sho-tf', sh.o && sh.o.tf);
+            set('edit-once', topic && topic.once === true);   /* [THI-1-LAN] */
         }
         function refreshScoringSummary() {
             const el = document.getElementById('edit-scoring-summary');
@@ -17823,6 +17828,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
                         scoring: scoringToSave,
                         essayAI: (window.ESSAY ? ESSAY.cfgForSave(savedTopics[existingIndex].essayAI) : null),   // [ESSAY]
                         shuffle: shuffleToSave,
+                        once: !!(document.getElementById('edit-once') || {}).checked,   /* [THI-1-LAN] */
                         isPublished: Boolean(savedTopics[existingIndex].isPublished),
                         date: new Date().toLocaleDateString('vi-VN'),
                         updatedAt: nowTimestamp
@@ -17856,6 +17862,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
                 scoring: scoringToSave,
                 essayAI: (window.ESSAY ? ESSAY.cfgForSave(null) : null),   // [ESSAY]
                 shuffle: shuffleToSave,
+                once: !!(document.getElementById('edit-once') || {}).checked,   /* [THI-1-LAN] */
                 isPublished: false,
                 folderId: saveTargetFolder ? saveTargetFolder.id : null,
                 date: new Date().toLocaleDateString('vi-VN'),
@@ -20843,6 +20850,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
         }
         function startTopic(id) { window.closeStudentClasses(); loadTopic(id); }
         function open(id, start, cid) {
+            if (window.OnceGate && OnceGate.openBlocked(id)) return;   /* [THI-1-LAN] đề chỉ 1 lần, em đã nộp */
             if (start && ((window.AnsLock && AnsLock.now()) || Date.now()) < start) { showModal('Chưa đến giờ làm bài', 'Bài này sẽ mở lúc ' + cmFmtDate(start) + '. Em quay lại đúng giờ nhé!', 'info'); return; }
             try {   /* [CODE78] ghi nhớ lớp của bài đang làm để kết quả được gắn đúng lớp */
                 var g0 = state.classes.filter(function (c) { return c.id === cid; })[0];
@@ -20929,7 +20937,7 @@ body.layout-portrait:not(.printing-a4) #left-sidebar #btn-members{border:3px sol
                     (x.d ? '<span class="text-xs text-red-600 font-bold">Hạn nộp: ' + E(cmFmtDate(x.d)) + '</span>' : '') + '</div>' : '') +
                 (x.m ? '<div class="text-xs text-slate-500">' + E(x.m) + '</div>' : '') + st + '</div>' +
                 '<div class="sc-acts flex flex-wrap gap-2 mt-2">' +
-                '<button type="button" class="sc-act cm-btn bg-indigo-600 text-white" style="padding:8px 16px;border-radius:10px;font-weight:900" onclick="' + go + '">' + (notYet ? '🕒 Chưa đến giờ' : (did ? '🔁 Làm lại' : '▶ Làm bài')) + '</button>' +
+                '<button type="button" class="sc-act cm-btn bg-indigo-600 text-white" style="padding:8px 16px;border-radius:10px;font-weight:900" onclick="' + go + '">' + (notYet ? '🕒 Chưa đến giờ' : (did ? ((window.OnceGate && OnceGate.isOnce(x.t)) ? '🔒 Đã làm bài' : '🔁 Làm lại') : '▶ Làm bài')   /* [THI-1-LAN] */) + '</button>' +
                 '<button type="button" class="sc-act cm-btn bg-white text-indigo-700 border-2 border-indigo-300" style="padding:8px 16px;border-radius:10px;font-weight:900' + (did ? '' : ';opacity:.75') + '" onclick="ClassNet.viewResult(\'' + E(x.t) + '\')">📋 Xem kết quả</button>' +
                 '</div></div>';
         }
@@ -28493,6 +28501,114 @@ try { if (!isStu() && !localStorage.getItem(LSK0 + '_c137')) { st.lessons = {}; 
         }).observe(document.body, { childList: true, subtree: true });
     } catch (e) { }
     window.GoTelex = { scan: scan };
+})();
+</script>
+<script id="once-gate-module">
+/* ======================================================================
+   [THI-1-LAN] (03/12) SỐ LẦN THI của ĐỀ THI — theo ô tích «🔒 CHỈ CHO THI 1 LẦN» trong cửa sổ soạn đề (cạnh THỜI GIAN LÀM BÀI).
+   - CÓ TÍCH: em đã có bài nộp mà bấm BẮT ĐẦU lại (mọi lối vào: Lớp học, Thư viện, link đề, nút làm mới)
+       -> báo «Bài kiểm tra được cấu hình chỉ cho phép thi 01 lần duy nhất.», không cho vào làm.
+   - KHÔNG TÍCH: em thi lần 2 trở đi -> báo «Bài kiểm tra đã ghi nhận kết quả thi lần đầu. Em có thể thi lại nhiều lần để ôn tập thêm.»
+       rồi em chọn «Thi lại» để làm tiếp (bài làm lại vẫn gửi giáo viên như cũ — CODE90).
+   - «Đã có bài nộp» kiểm 2 nơi: (1) bài đã nộp lưu trên máy này;
+       (2) bản sao kết quả theo TÀI KHOẢN học sinh trên máy chủ (mine/<tên đăng nhập>) -> đổi máy / trình duyệt / xoá dữ liệu cũng không lách được.
+     Đề có tích mà chưa kiểm được với máy chủ (mất mạng) -> chưa cho vào, báo em kiểm tra mạng.
+   - Giáo viên muốn cho 1 em thi lại đề có tích: xoá bài làm của em đó trong bảng kết quả của đề.
+   - ÔN LUYỆN / TỰ LUYỆN và máy giáo viên (làm thử) không bị ảnh hưởng.
+   ====================================================================== */
+(function () {
+    'use strict';
+    var TITLE = 'Không thể thi lại', MSG = 'Bài kiểm tra được cấu hình chỉ cho phép thi 01 lần duy nhất.';
+    var RETAKE = 'Bài kiểm tra đã ghi nhận kết quả thi lần đầu. Em có thể thi lại nhiều lần để ôn tập thêm.';
+    var passed = {}, busy = {};
+    function g(n) { try { return (0, eval)(n); } catch (e) { return undefined; } }
+    function api() { return (window.CloudSync && window.CloudSync.api) || null; }
+    function say(t, m, k) { if (typeof window.showModal === 'function') window.showModal(t, m, k); else alert(m); }
+    function note(m) { try { if (typeof window.toast === 'function') window.toast(m); } catch (e) { } }
+    function uname() { try { var s = JSON.parse(localStorage.getItem('matrix_active_session_v1') || 'null'); return (s && s.username) ? String(s.username) : ''; } catch (e) { return ''; } }
+    function warn() { say(TITLE, MSG, 'error'); }
+    /* đề có tích «CHỈ CHO THI 1 LẦN» (thuộc tính once của đề, đi theo đề lên máy chủ / link) */
+    function isOnce(tid) {
+        var T = g('savedTopics') || [];
+        for (var i = 0; i < T.length; i++) if (T[i] && T[i].id === tid) return T[i].once === true;
+        return false;
+    }
+    /* đề KHÔNG tích, em thi lần 2 trở đi: báo rồi để em chọn thi lại */
+    function askRetake(tid, retry) {
+        var old = document.getElementById('once-retake-modal'); if (old) old.remove();
+        var m = document.createElement('div');
+        m.id = 'once-retake-modal';
+        m.style.cssText = 'position:fixed;inset:0;z-index:99991;background:rgba(15,23,42,.8);display:flex;align-items:center;justify-content:center;padding:14px;';
+        m.innerHTML = '<div style="background:#fff;border-radius:20px;max-width:460px;width:100%;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.4);border:2px solid #93c5fd;text-align:center">' +
+            '<div style="font-size:40px;line-height:1">📝</div>' +
+            '<h3 style="font-weight:900;color:#1e3a8a;font-size:18px;text-transform:uppercase;margin:6px 0 8px">Thi lại</h3>' +
+            '<p style="font-size:15px;font-weight:700;color:#1e293b;line-height:1.5;margin:0 0 14px;text-align:justify;text-justify:inter-word">' + RETAKE + '</p>' +
+            '<div style="display:flex;gap:8px">' +
+            '<button type="button" data-a="no" style="flex:1;padding:8px;border-radius:12px;font-weight:900;background:#e2e8f0;color:#334155;font-size:13px">Để sau</button>' +
+            '<button type="button" data-a="go" style="flex:1.6;padding:8px 10px;border-radius:12px;font-weight:900;color:#fff;background:linear-gradient(90deg,#3b82f6,#4f46e5);font-size:13px;text-transform:uppercase">Thi lại</button>' +
+            '</div></div>';
+        m.addEventListener('click', function (e) {
+            var b = e.target && e.target.closest ? e.target.closest('button') : null; if (!b) return;
+            m.remove();
+            if (b.getAttribute('data-a') === 'go') { passed[tid] = Date.now(); retry(); }
+        });
+        document.body.appendChild(m);
+    }
+    function norm(x) { return String(x || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim(); }
+    /* bản ghi là của CHÍNH em: so tài khoản; bản ghi cũ không có tài khoản thì so họ tên + lớp (2 bạn trùng tên khác lớp không bị chặn nhầm) */
+    function isMine(r, me) {
+        if (!r || r.guest === true) return false;
+        if (r.studentUser && me.u) return norm(r.studentUser) === me.u;
+        return !!me.n && norm(r.studentName) === me.n && norm(r.studentClass) === me.c;
+    }
+    /* (1) bài đã nộp trên máy này (chỉ bài THI mới được ghi kết quả) */
+    function localDone(tid) {
+        try {
+            var lf = g('loadStudentResultsFromStorage'); if (typeof lf === 'function') lf();
+            var R = g('studentResultsByTopic') || {}, L = Array.isArray(R[tid]) ? R[tid] : [];
+            var gi = g('getStudentIdentity'), id = typeof gi === 'function' ? gi() : {};
+            var me = { u: norm(uname()), n: norm(id.name), c: norm(id.cls) };
+            return L.some(function (r) { return isMine(r, me); });
+        } catch (e) { return false; }
+    }
+    /* (2) máy chủ: Promise<true|false>; lỗi mạng -> reject */
+    function remoteDone(tid) {
+        var a = api(), u = uname();
+        if (!a || !u || !a.effStu || !a.effStu()) return Promise.resolve(false);   /* máy chưa kết nối giáo viên: bài làm cũng không gửi được */
+        var uk = a.enc(u.normalize('NFC').trim().toLowerCase());
+        return a.req('GET', 's', 'mine/' + uk + '?cb=' + Date.now()).then(function (data) {
+            data = data || {};
+            return Object.keys(data).some(function (e) {
+                var env = data[e]; if (!env) return false;
+                if (typeof env.k === 'string' && env.k.slice(0, env.k.indexOf('|')) === tid) return true;
+                try { var o = JSON.parse(env.d); return !!(o && o.topicId === tid); } catch (x) { return false; }
+            });
+        });
+    }
+    /* true = cho bắt đầu; false = đã báo, hoặc đang kiểm / chờ em chọn rồi tự gọi lại retry() */
+    function allow(tid, retry) {
+        var once = isOnce(tid);
+        if (once && localDone(tid)) { warn(); return false; }
+        var p = passed[tid];
+        if (p && Date.now() - p < 60000) { delete passed[tid]; return true; }
+        if (!once && localDone(tid)) { askRetake(tid, retry); return false; }
+        if (busy[tid]) return false;
+        busy[tid] = 1;
+        note('⏳ Đang kiểm tra lượt làm bài...');
+        remoteDone(tid).then(function (done) {
+            busy[tid] = 0;
+            if (done) { if (once) warn(); else askRetake(tid, retry); return; }
+            passed[tid] = Date.now(); retry();
+        }, function () {
+            busy[tid] = 0;
+            if (once) { say('Chưa kiểm tra được lượt làm bài', 'Em kiểm tra lại kết nối mạng rồi bấm BẮT ĐẦU lại nhé.', 'error'); return; }
+            passed[tid] = Date.now(); retry();   /* đề cho thi lại: mất mạng vẫn cho làm */
+        });
+        return false;
+    }
+    /* Lớp học của tôi: bấm bài đã làm của đề CHỈ 1 LẦN -> báo luôn, không mở đề */
+    function openBlocked(tid) { if (isOnce(tid) && localDone(tid)) { warn(); return true; } return false; }
+    window.OnceGate = { allow: allow, localDone: localDone, warn: warn, isOnce: isOnce, openBlocked: openBlocked };
 })();
 </script>
 </body>
