@@ -229,8 +229,14 @@
     <meta http-equiv="Cache-Control" content="no-cache, must-revalidate">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="icon" href="https://cdn.phototourl.com/anon/2026-12-03-759fd326-053d-4a39-8dee-12ab7ed100fe.png">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="icon" href="https://imagetourls.com/vi/v?u=https%3A%2F%2Fcdn.imagetourls.com%2Fuploads%2FtyImg%2FmlkGkxk1.png">
+    <!-- [PWA] (06/12) cài web như ứng dụng: manifest + biểu tượng + service worker (manifest.json, sw.js, icons/ nằm cạnh index.html) -->
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-title" content="Giao đề tự học">
+    <meta name="application-name" content="Giao đề tự học">
+    <script>(function(){try{var h=location.hostname||'';if(!('serviceWorker' in navigator))return;if(location.protocol!=='https:'&&!/^(localhost|127\.0\.0\.1)$/.test(h))return;window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(e){console.warn('[PWA] chưa đăng kí được service worker',e);});});}catch(e){}})();</script>
     <meta name="description" content="Quản lý đề thi và giao đề thi tự học cho học sinh">
     <title>Quản Lý & Giao Đề Thi Tự Học</title>
     <!-- CODE92: Học sinh trên điện thoại - Lớp học của tôi: "Bắt đầu" và "Hạn nộp" tự nằm trên 1 hàng; nút "Làm lại"/"Xem kết quả" thấp hơn. -->
